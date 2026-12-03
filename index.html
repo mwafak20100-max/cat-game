@@ -1,158 +1,480 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+DOCTYPE html>
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>AI Crypto Cat</title>
-<!-- Telegram Mini App -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Flag Wars</title>
+<!-- Telegram Mini Apps SDK -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<!-- ======== Adsgram SDK (إعلانات) - لا تغيّر السطر ده ======== -->
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+<!-- ============================================================
+     ADSGRAM AD UNIT  <-- put your Adsgram script here
+     1. Sign up at https://adsgram.ai and create a block (Task/Rewarded style).
+     2. Replace YOUR_BLOCK_ID below with the blockId Adsgram gives you.
+     3. Uncomment the script tag.
+
+     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+     <div id="adsgram-ad-slot"
+          class="adsgram-ad"
+          data-blockid="YOUR_BLOCK_ID"></div>
+     ============================================================ -->
+
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0b0f2a;color:#fff;font-family:system-ui,Tahoma,Arial,sans-serif;overflow:hidden;touch-action:none}
-#wrap{position:relative;width:100%;height:100%;max-width:520px;margin:0 auto}
-canvas{width:100%;height:100%;display:block;background:linear-gradient(#10153f,#1d0f4a)}
-#hud{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;font-size:18px;font-weight:bold;pointer-events:none}
-.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,7,25,.88);text-align:center;padding:20px}
-.panel h1{margin:0;font-size:30px;color:#ffd54a}
-.panel p{margin:0;opacity:.9;line-height:1.6}
-button{font-size:19px;font-weight:bold;border:0;border-radius:14px;padding:13px 26px;color:#fff;background:#7c4dff;min-width:230px}
-button.ad{background:#00a86b}
-button:active{transform:scale(.97)}
-.hide{display:none!important}
-.cat{font-size:70px}
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273549; --text:#f1f5f9; --muted:#94a3b8;
+    --accent:#f59e0b; --accent2:#38bdf8; --good:#22c55e; --border:#334155;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+    background:var(--bg); color:var(--text);
+    overscroll-behavior:none; user-select:none;
+    padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+  }
+  [dir="ltr"] body{ font-family:'Segoe UI',Roboto,Arial,sans-serif; }
+  #app{ max-width:480px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:12px 16px; background:var(--card); border-bottom:1px solid var(--border);
+    position:sticky; top:0; z-index:10;
+  }
+  header h1{ font-size:18px; font-weight:700; }
+  header h1 .flag{ font-size:22px; }
+  #langBtn{
+    background:var(--card2); color:var(--text); border:1px solid var(--border);
+    border-radius:20px; padding:6px 14px; font-size:13px; font-weight:600; cursor:pointer;
+  }
+
+  main{ flex:1; padding:14px 14px 24px; display:flex; flex-direction:column; gap:14px; }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; }
+
+  /* Country picker */
+  #picker input{
+    width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--border);
+    background:var(--bg); color:var(--text); font-size:15px; outline:none;
+  }
+  #picker input::placeholder{ color:var(--muted); }
+  #countryGrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; max-height:55vh; overflow-y:auto; }
+  .countryItem{
+    background:var(--card2); border:2px solid transparent; border-radius:12px;
+    padding:10px 6px; text-align:center; cursor:pointer; font-size:13px; line-height:1.3;
+  }
+  .countryItem:active{ transform:scale(.96); }
+  .countryItem .fl{ font-size:30px; display:block; margin-bottom:4px; }
+  .countryItem.selected{ border-color:var(--accent); background:#3b2f14; }
+
+  /* Game */
+  #myFlagZone{ text-align:center; padding:18px 10px; }
+  #bigFlag{
+    font-size:110px; line-height:1.2; display:inline-block; cursor:pointer;
+    filter:drop-shadow(0 8px 24px rgba(0,0,0,.5));
+    transition:transform .07s ease;
+  }
+  #bigFlag:active{ transform:scale(.88); }
+  #myCountryName{ font-size:18px; font-weight:700; margin-top:4px; }
+  #tapHint{ color:var(--muted); font-size:13px; margin-top:4px; }
+  #myScoreRow{ display:flex; justify-content:center; gap:24px; margin-top:12px; }
+  .statBox{ text-align:center; }
+  .statBox .num{ font-size:22px; font-weight:800; color:var(--accent); }
+  .statBox .lbl{ font-size:12px; color:var(--muted); }
+  #changeCountry{ margin-top:12px; background:none; border:none; color:var(--accent2); font-size:13px; cursor:pointer; text-decoration:underline; }
+
+  .floatPlus{
+    position:fixed; font-size:24px; font-weight:800; color:var(--accent);
+    pointer-events:none; animation:floatUp .8s ease-out forwards; z-index:50;
+  }
+  @keyframes floatUp{ from{opacity:1; transform:translateY(0);} to{opacity:0; transform:translateY(-90px);} }
+
+  /* Daily challenge */
+  #challenge .head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  #challenge .title{ font-weight:700; font-size:15px; }
+  #challenge .timer{ font-size:12px; color:var(--muted); }
+  .bar{ height:10px; background:var(--bg); border-radius:6px; overflow:hidden; }
+  .bar > div{ height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#f97316); border-radius:6px; transition:width .2s; }
+  #challenge .desc{ font-size:13px; color:var(--muted); margin-top:8px; }
+  #challenge .done{ color:var(--good); font-weight:700; }
+
+  /* Leaderboard */
+  #board .title{ font-weight:700; font-size:15px; margin-bottom:4px; }
+  #board .demo{ font-size:11px; color:var(--muted); background:var(--card2); display:inline-block; padding:2px 8px; border-radius:10px; margin-bottom:10px; }
+  .row{ display:flex; align-items:center; gap:8px; padding:7px 0; font-size:14px; }
+  .row .rank{ width:22px; color:var(--muted); font-weight:700; text-align:center; }
+  .row .fl{ font-size:20px; }
+  .row .name{ flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .pts{ font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .row.me{ background:#3b2f14; border-radius:10px; padding:7px 6px; }
+  .row .mbar{ position:absolute; left:0; top:0; bottom:0; background:rgba(245,158,11,.12); border-radius:10px; z-index:-1; }
+  .rowWrap{ position:relative; }
+
+  /* Buttons */
+  .btnRow{ display:flex; gap:10px; }
+  .btn{
+    flex:1; border:none; border-radius:14px; padding:13px; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .btnPrimary{ background:var(--accent); color:#1a1305; }
+  .btnGhost{ background:var(--card2); color:var(--text); border:1px solid var(--border); }
+  .btn:active{ transform:scale(.97); }
+
+  footer{ text-align:center; color:var(--muted); font-size:11px; padding:10px 0 18px; }
 </style>
 </head>
 <body>
-<div id="wrap">
-<canvas id="c"></canvas>
-<div id="hud"><span id="sc">النقاط: 0</span><span id="lv">❤️❤️❤️</span></div>
+<div id="app">
+  <header>
+    <h1><span class="flag">🏳️</span> <span id="t_title">حرب الأعلام</span></h1>
+    <button id="langBtn">العربية</button>
+  </header>
 
-<div id="start" class="panel">
-  <div class="cat">🐱🤖</div>
-  <h1>AI Crypto Cat</h1>
-  <p>حرّك القط يمين وشمال بصباعك<br>والقط يلقط العملات 🪙 ويتجنب القنابل 💣</p>
-  <p id="best"></p>
-  <button id="play">ابدأ اللعب</button>
-</div>
+  <main>
+    <!-- Country picker (first screen) -->
+    <section id="picker" class="card">
+      <h2 id="t_pick" style="font-size:16px;margin-bottom:10px;"></h2>
+      <input id="searchBox" type="text" autocomplete="off">
+      <div id="countryGrid"></div>
+    </section>
 
-<div id="over" class="panel hide">
-  <h1>خلصت اللعبة!</h1>
-  <p id="final"></p>
-  <button class="ad" id="adBtn">📺 شاهد إعلان واكمل بحياة زيادة</button>
-  <button id="again">العب من الأول</button>
-  <p id="msg" style="font-size:14px;color:#ffd54a"></p>
-</div>
+    <!-- Game screen -->
+    <section id="game" style="display:none; flex-direction:column; gap:14px;">
+      <div class="card" id="myFlagZone">
+        <span id="bigFlag">🇪🇬</span>
+        <div id="myCountryName"></div>
+        <div id="tapHint"></div>
+        <div id="myScoreRow">
+          <div class="statBox"><div class="num" id="todayTaps">0</div><div class="lbl" id="t_today"></div></div>
+          <div class="statBox"><div class="num" id="myTotal">0</div><div class="lbl" id="t_total"></div></div>
+        </div>
+        <button id="changeCountry"></button>
+      </div>
+
+      <div class="card" id="challenge">
+        <div class="head">
+          <span class="title" id="t_challenge"></span>
+          <span class="timer" id="challengeTimer"></span>
+        </div>
+        <div class="bar"><div id="challengeBar"></div></div>
+        <div class="desc" id="challengeDesc"></div>
+      </div>
+
+      <div class="card" id="board">
+        <div class="title" id="t_board"></div>
+        <span class="demo" id="t_demo"></span>
+        <div id="boardRows"></div>
+      </div>
+
+      <div class="btnRow">
+        <button class="btn btnPrimary" id="shareBtn"></button>
+        <button class="btn btnGhost" id="adBtn"></button>
+      </div>
+    </section>
+  </main>
+
+  <footer id="t_footer"></footer>
 </div>
 
 <script>
-// ================== إعدادات الإعلانات ==================
-// 1) سجّل في https://partner.adsgram.ai واعمل Block من نوع Reward
-// 2) الصق رقم البلوك بدل الكلمة اللي تحت (أرقام بس، زي "12345")
-var ADSGRAM_BLOCK_ID = "YOUR_BLOCK_ID";
-// ======================================================
+/* ================= Telegram init ================= */
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
 
-var tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+function haptic(style){
+  try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(style || 'light'); } catch(e){}
+}
 
-var AdController = null;
-try {
-  if (window.Adsgram && ADSGRAM_BLOCK_ID !== "YOUR_BLOCK_ID") {
-    AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+/* ================= Countries (original data, flag emojis only) ================= */
+const COUNTRIES = [
+  {code:'EG', flag:'🇪🇬', en:'Egypt',          ar:'مصر'},
+  {code:'SA', flag:'🇸🇦', en:'Saudi Arabia',   ar:'السعودية'},
+  {code:'AE', flag:'🇦🇪', en:'UAE',            ar:'الإمارات'},
+  {code:'MA', flag:'🇲🇦', en:'Morocco',        ar:'المغرب'},
+  {code:'DZ', flag:'🇩🇿', en:'Algeria',        ar:'الجزائر'},
+  {code:'IQ', flag:'🇮🇶', en:'Iraq',           ar:'العراق'},
+  {code:'JO', flag:'🇯🇴', en:'Jordan',         ar:'الأردن'},
+  {code:'LB', flag:'🇱🇧', en:'Lebanon',        ar:'لبنان'},
+  {code:'KW', flag:'🇰🇼', en:'Kuwait',         ar:'الكويت'},
+  {code:'QA', flag:'🇶🇦', en:'Qatar',          ar:'قطر'},
+  {code:'BH', flag:'🇧🇭', en:'Bahrain',        ar:'البحرين'},
+  {code:'OM', flag:'🇴🇲', en:'Oman',           ar:'عُمان'},
+  {code:'YE', flag:'🇾🇪', en:'Yemen',          ar:'اليمن'},
+  {code:'LY', flag:'🇱🇾', en:'Libya',          ar:'ليبيا'},
+  {code:'TN', flag:'🇹🇳', en:'Tunisia',        ar:'تونس'},
+  {code:'SD', flag:'🇸🇩', en:'Sudan',          ar:'السودان'},
+  {code:'PS', flag:'🇵🇸', en:'Palestine',      ar:'فلسطين'},
+  {code:'SY', flag:'🇸🇾', en:'Syria',          ar:'سوريا'},
+  {code:'TR', flag:'🇹🇷', en:'Turkey',         ar:'تركيا'},
+  {code:'US', flag:'🇺🇸', en:'USA',            ar:'أمريكا'},
+  {code:'GB', flag:'🇬🇧', en:'UK',             ar:'بريطانيا'},
+  {code:'FR', flag:'🇫🇷', en:'France',         ar:'فرنسا'},
+  {code:'DE', flag:'🇩🇪', en:'Germany',        ar:'ألمانيا'},
+  {code:'IT', flag:'🇮🇹', en:'Italy',          ar:'إيطاليا'},
+  {code:'ES', flag:'🇪🇸', en:'Spain',          ar:'إسبانيا'},
+  {code:'BR', flag:'🇧🇷', en:'Brazil',         ar:'البرازيل'},
+  {code:'AR', flag:'🇦🇷', en:'Argentina',      ar:'الأرجنتين'},
+  {code:'IN', flag:'🇮🇳', en:'India',          ar:'الهند'},
+  {code:'PK', flag:'🇵🇰', en:'Pakistan',       ar:'باكستان'},
+  {code:'ID', flag:'🇮🇩', en:'Indonesia',      ar:'إندونيسيا'},
+  {code:'MY', flag:'🇲🇾', en:'Malaysia',       ar:'ماليزيا'},
+  {code:'JP', flag:'🇯🇵', en:'Japan',          ar:'اليابان'},
+  {code:'KR', flag:'🇰🇷', en:'South Korea',    ar:'كوريا الجنوبية'},
+  {code:'RU', flag:'🇷🇺', en:'Russia',         ar:'روسيا'},
+  {code:'CN', flag:'🇨🇳', en:'China',          ar:'الصين'},
+  {code:'NG', flag:'🇳🇬', en:'Nigeria',        ar:'نيجيريا'},
+  {code:'ZA', flag:'🇿🇦', en:'South Africa',   ar:'جنوب أفريقيا'},
+  {code:'MX', flag:'🇲🇽', en:'Mexico',         ar:'المكسيك'},
+  {code:'CA', flag:'🇨🇦', en:'Canada',         ar:'كندا'},
+  {code:'AU', flag:'🇦🇺', en:'Australia',      ar:'أستراليا'}
+];
+
+/* ================= i18n ================= */
+const STR = {
+  ar:{
+    dir:'rtl', langBtn:'English', title:'حرب الأعلام',
+    pick:'اختر دولتك وابدأ الحرب 🏳️',
+    search:'ابحث عن دولة...',
+    tapHint:'دوس على العلم عشان تجمع نقاط لدولتك!',
+    today:'نقاطك النهاردة', total:'مجموع نقاطك',
+    change:'غيّر دولتك',
+    challenge:'تحدي اليوم',
+    challengeText:(n)=>`اجمع ${n} نقطة لدولتك قبل منتصف الليل`,
+    done:'التحدي اكتمل! أحسنت 🎉',
+    remaining:'باقي على منتصف الليل',
+    board:'ترتيب الدول (مباشر)',
+    demo:'⚠️ بيانات تجريبية محلية - للتجربة فقط',
+    share:'شارك وادعُ صحابك 📣',
+    ad:'شوف إعلان واكسب نقاط 🎁',
+    adNotReady:'الإعلانات لسه مفعلة - ضيف الـ blockId بتاعك',
+    adDone:'+25 نقطة مكافأة! 🎁',
+    shareText:'بلعب حرب الأعلام 🏳️ وبجيب نقاط لـ',
+    footer:'صنع بحب ❤️ - Flag Wars',
+    copied:'تم النسخ!'
+  },
+  en:{
+    dir:'ltr', langBtn:'العربية', title:'Flag Wars',
+    pick:'Pick your country and join the war 🏳️',
+    search:'Search for a country...',
+    tapHint:'Tap the flag to score points for your country!',
+    today:'Your taps today', total:'Your total points',
+    change:'Change country',
+    challenge:"Today's challenge",
+    challengeText:(n)=>`Score ${n} points for your country before midnight`,
+    done:'Challenge complete! Well done 🎉',
+    remaining:'left until midnight',
+    board:'Country leaderboard (live)',
+    demo:'⚠️ Simulated local data - demo only',
+    share:'Share & invite friends 📣',
+    ad:'Watch ad, earn points 🎁',
+    adNotReady:'Ads not live yet - add your blockId',
+    adDone:'+25 bonus points! 🎁',
+    shareText:"I'm playing Flag Wars 🏳️ scoring for ",
+    footer:'Made with ❤️ - Flag Wars',
+    copied:'Copied!'
   }
-} catch (e) { AdController = null; }
-
-var cv = document.getElementById('c'), ctx = cv.getContext('2d');
-var W, H, dpr;
-function resize(){
-  dpr = window.devicePixelRatio || 1;
-  W = cv.clientWidth; H = cv.clientHeight;
-  cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-window.addEventListener('resize', resize); resize();
-
-var score, lives, items, catX, running, spawnT, speedMul, adUsed;
-var best = +(localStorage.getItem('aicat_best')||0);
-function el(id){return document.getElementById(id)}
-el('best').textContent = best ? 'أعلى نتيجة: '+best : '';
-
-function reset(){
-  score=0; lives=3; items=[]; catX=W/2; spawnT=0; speedMul=1; adUsed=false; hud();
-}
-function hud(){
-  el('sc').textContent='النقاط: '+score;
-  el('lv').textContent=new Array(Math.max(lives,0)+1).join('❤️');
-}
-function start(){
-  reset(); el('start').classList.add('hide'); el('over').classList.add('hide');
-  running=true; last=performance.now(); requestAnimationFrame(loop);
-}
-function gameOver(){
-  running=false;
-  if(score>best){best=score;localStorage.setItem('aicat_best',best)}
-  el('final').textContent='نتيجتك: '+score+'  |  أعلى نتيجة: '+best;
-  el('msg').textContent='';
-  el('adBtn').classList.toggle('hide', adUsed);
-  el('over').classList.remove('hide');
-}
-function moveTo(x){
-  var r=cv.getBoundingClientRect(); catX=Math.max(30,Math.min(W-30,x-r.left));
-}
-cv.addEventListener('touchmove',function(e){e.preventDefault();moveTo(e.touches[0].clientX)},{passive:false});
-cv.addEventListener('touchstart',function(e){moveTo(e.touches[0].clientX)},{passive:true});
-cv.addEventListener('mousemove',function(e){if(e.buttons)moveTo(e.clientX)});
-cv.addEventListener('mousedown',function(e){moveTo(e.clientX)});
-
-var last=0;
-function loop(t){
-  if(!running)return;
-  var dt=Math.min(0.04,(t-last)/1000); last=t;
-  spawnT-=dt;
-  if(spawnT<=0){
-    spawnT=Math.max(0.35,0.9-score*0.004);
-    items.push({x:20+Math.random()*(W-40),y:-30,bomb:Math.random()<0.25,v:(150+Math.random()*80)*speedMul});
-  }
-  speedMul=1+score*0.006;
-  var catY=H-70;
-  for(var i=items.length-1;i>=0;i--){
-    var it=items[i]; it.y+=it.v*dt;
-    if(it.y>catY-25 && it.y<catY+30 && Math.abs(it.x-catX)<42){
-      if(it.bomb){lives--;if(navigator.vibrate)navigator.vibrate(120);}
-      else{score++;}
-      items.splice(i,1);hud();
-      if(lives<=0){gameOver();return}
-    } else if(it.y>H+30){
-      items.splice(i,1);
-    }
-  }
-  ctx.clearRect(0,0,W,H);
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='34px serif';
-  items.forEach(function(it){ctx.fillText(it.bomb?'💣':'🪙',it.x,it.y)});
-  ctx.font='64px serif'; ctx.fillText('🐱',catX,catY);
-  requestAnimationFrame(loop);
-}
-
-el('play').onclick=start;
-el('again').onclick=start;
-
-// ============ زرار الإعلان (مكافأة: حياة زيادة) ============
-el('adBtn').onclick=function(){
-  var msg=el('msg');
-  if(!AdController){
-    msg.textContent='الإعلانات لسه مش متفعلة (حط رقم البلوك في الكود).';
-    return;
-  }
-  AdController.show().then(function(result){
-    // المستخدم شاف الإعلان للآخر -> نديله المكافأة
-    adUsed=true; lives=1; items=[]; hud();
-    el('over').classList.add('hide'); running=true; last=performance.now(); requestAnimationFrame(loop);
-  }).catch(function(result){
-    // الإعلان وقف أو حصل خطأ -> مفيش مكافأة
-    msg.textContent='مفيش إعلان متاح دلوقتي، جرّب تاني بعد شوية.';
-  });
 };
+let lang = localStorage.getItem('fw_lang') || 'en';
+function T(){ return STR[lang]; }
+
+/* ================= State ================= */
+const todayKey = () => new Date().toISOString().slice(0,10); // UTC day; switch to local slice if preferred
+const localDayKey = () => {
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+let myCountry = localStorage.getItem('fw_country') || '';
+let myTotal = parseInt(localStorage.getItem('fw_total') || '0', 10);
+let dayData = JSON.parse(localStorage.getItem('fw_day') || '{}');
+if (dayData.date !== localDayKey()) dayData = { date: localDayKey(), taps: 0, adUsed: false };
+
+function save(){
+  localStorage.setItem('fw_country', myCountry);
+  localStorage.setItem('fw_total', String(myTotal));
+  localStorage.setItem('fw_day', JSON.stringify(dayData));
+}
+
+/* ================= Simulated leaderboard (DEMO - clearly marked) =================
+   Deterministic per-day fake scores so the board looks alive.
+   Replace this with your backend (Bot API / Supabase / Firebase) for real data. */
+function seededScore(code, day){
+  let h = 0;
+  const s = code + day;
+  for (let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) >>> 0; }
+  return 50 + (h % 4000); // 50..4050 fake daily points
+}
+function getBoard(){
+  const day = localDayKey();
+  const rows = COUNTRIES.map(c => ({
+    ...c,
+    pts: seededScore(c.code, day) + (c.code === myCountry ? dayData.taps : 0)
+  }));
+  rows.sort((a,b)=>b.pts-a.pts);
+  return rows;
+}
+
+/* ================= Daily challenge ================= */
+const CHALLENGE_GOAL = 100;
+
+/* ================= Rendering ================= */
+const $ = id => document.getElementById(id);
+
+function applyLang(){
+  const s = T();
+  document.documentElement.lang = lang;
+  document.documentElement.dir = s.dir;
+  $('langBtn').textContent = s.langBtn;
+  $('t_title').textContent = s.title;
+  $('t_pick').textContent = s.pick;
+  $('searchBox').placeholder = s.search;
+  $('tapHint').textContent = s.tapHint;
+  $('t_today').textContent = s.today;
+  $('t_total').textContent = s.total;
+  $('changeCountry').textContent = s.change;
+  $('t_challenge').textContent = s.challenge;
+  $('t_board').textContent = s.board;
+  $('t_demo').textContent = s.demo;
+  $('shareBtn').textContent = s.share;
+  $('adBtn').textContent = s.ad;
+  $('t_footer').textContent = s.footer;
+  renderCountryGrid($('searchBox').value);
+  renderStats(); renderChallenge(); renderBoard();
+}
+
+function renderCountryGrid(filter){
+  const s = T();
+  const f = (filter||'').trim().toLowerCase();
+  const grid = $('countryGrid');
+  grid.innerHTML = '';
+  COUNTRIES.filter(c => !f || c.en.toLowerCase().includes(f) || c.ar.includes(f))
+    .forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'countryItem' + (c.code===myCountry ? ' selected' : '');
+      d.innerHTML = '<span class="fl">'+c.flag+'</span>' + (lang==='ar'?c.ar:c.en);
+      d.onclick = () => { myCountry = c.code; save(); haptic('medium'); showGame(); };
+      grid.appendChild(d);
+    });
+}
+
+function countryName(c){ return lang==='ar' ? c.ar : c.en; }
+
+function renderStats(){
+  const c = COUNTRIES.find(x=>x.code===myCountry);
+  if (!c) return;
+  $('bigFlag').textContent = c.flag;
+  $('myCountryName').textContent = countryName(c);
+  $('todayTaps').textContent = dayData.taps.toLocaleString(lang==='ar'?'ar-EG':'en');
+  $('myTotal').textContent = myTotal.toLocaleString(lang==='ar'?'ar-EG':'en');
+}
+
+function renderChallenge(){
+  const s = T();
+  const pct = Math.min(100, Math.round(dayData.taps / CHALLENGE_GOAL * 100));
+  $('challengeBar').style.width = pct + '%';
+  const done = dayData.taps >= CHALLENGE_GOAL;
+  $('challengeDesc').innerHTML = done
+    ? '<span class="done">'+s.done+'</span>'
+    : s.challengeText(CHALLENGE_GOAL) + ' · <b>'+pct+'%</b>';
+  const now = new Date();
+  const mid = new Date(now); mid.setHours(24,0,0,0);
+  const ms = mid - now;
+  const hh = Math.floor(ms/3600000), mm = Math.floor(ms%3600000/60000);
+  $('challengeTimer').textContent = hh+'h '+mm+'m ' + s.remaining;
+}
+
+function renderBoard(){
+  const rows = getBoard();
+  const top = rows.slice(0,10);
+  const mine = rows.findIndex(r=>r.code===myCountry);
+  const max = top.length ? top[0].pts : 1;
+  const box = $('boardRows');
+  box.innerHTML = '';
+  const addRow = (r, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'rowWrap';
+    const medals = ['🥇','🥈','🥉'];
+    wrap.innerHTML =
+      '<div class="row'+(r.code===myCountry?' me':'')+'">' +
+      '<span class="mbar" style="width:'+Math.round(r.pts/max*100)+'%"></span>' +
+      '<span class="rank">'+(medals[i]||(i+1))+'</span>' +
+      '<span class="fl">'+r.flag+'</span>' +
+      '<span class="name">'+countryName(r)+'</span>' +
+      '<span class="pts">'+r.pts.toLocaleString(lang==='ar'?'ar-EG':'en')+'</span>' +
+      '</div>';
+    box.appendChild(wrap);
+  };
+  top.forEach(addRow);
+  if (mine >= 10) addRow(rows[mine], mine);
+}
+
+function showGame(){
+  $('picker').style.display = 'none';
+  const g = $('game');
+  g.style.display = 'flex';
+  renderStats(); renderChallenge(); renderBoard();
+}
+
+/* ================= Interactions ================= */
+$('bigFlag').addEventListener('click', e => {
+  dayData.taps++; myTotal++;
+  save();
+  haptic('light');
+  // floating +1
+  const p = document.createElement('span');
+  p.className = 'floatPlus';
+  p.textContent = '+1';
+  p.style.left = (e.clientX - 12) + 'px';
+  p.style.top = (e.clientY - 20) + 'px';
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(), 800);
+  renderStats(); renderChallenge();
+  if (dayData.taps % 10 === 0) renderBoard(); // refresh board periodically
+});
+
+$('searchBox').addEventListener('input', e => renderCountryGrid(e.target.value));
+
+$('changeCountry').addEventListener('click', () => {
+  $('game').style.display = 'none';
+  $('picker').style.display = 'block';
+  renderCountryGrid($('searchBox').value);
+});
+
+$('langBtn').addEventListener('click', () => {
+  lang = lang === 'ar' ? 'en' : 'ar';
+  localStorage.setItem('fw_lang', lang);
+  applyLang();
+});
+
+$('shareBtn').addEventListener('click', () => {
+  const c = COUNTRIES.find(x=>x.code===myCountry);
+  const s = T();
+  const bot = 'FlagWarsGameBot'; // <-- replace with your bot username, e.g. FlagWarsBot
+  const url = 'https://t.me/' + bot + '/app';
+  const text = s.shareText + (c ? countryName(c)+' '+c.flag : '') + ' ⚔️';
+  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+  if (tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, '_blank');
+});
+
+$('adBtn').addEventListener('click', () => {
+  const s = T();
+  /* ADSGRAM REWARDED AD (uncomment after adding the script + blockId above):
+     window.Adsgram && Adsgram.init({ blockId: 'YOUR_BLOCK_ID' }).show()
+       .then(() => { dayData.adUsed = true; dayData.taps += 25; myTotal += 25; save(); renderStats(); renderChallenge(); renderBoard(); toast(s.adDone); })
+       .catch(() => {});
+  */
+  toast(s.adNotReady);
+});
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card2);color:var(--text);padding:10px 18px;border-radius:24px;font-size:14px;z-index:99;border:1px solid var(--border);white-space:nowrap;';
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+/* ================= Boot ================= */
+applyLang();
+if (myCountry) showGame();
+setInterval(renderChallenge, 30000); // countdown refresh
 </script>
 </body>
 </html
