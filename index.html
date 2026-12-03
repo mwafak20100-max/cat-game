@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AI Crypto Cat</title>
+<!-- Telegram Mini App -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- ======== Adsgram SDK (إعلانات) - لا تغيّر السطر ده ======== -->
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0f2a;color:#fff;font-family:system-ui,Tahoma,Arial,sans-serif;overflow:hidden;touch-action:none}
+#wrap{position:relative;width:100%;height:100%;max-width:520px;margin:0 auto}
+canvas{width:100%;height:100%;display:block;background:linear-gradient(#10153f,#1d0f4a)}
+#hud{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;font-size:18px;font-weight:bold;pointer-events:none}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,7,25,.88);text-align:center;padding:20px}
+.panel h1{margin:0;font-size:30px;color:#ffd54a}
+.panel p{margin:0;opacity:.9;line-height:1.6}
+button{font-size:19px;font-weight:bold;border:0;border-radius:14px;padding:13px 26px;color:#fff;background:#7c4dff;min-width:230px}
+button.ad{background:#00a86b}
+button:active{transform:scale(.97)}
+.hide{display:none!important}
+.cat{font-size:70px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="c"></canvas>
+<div id="hud"><span id="sc">النقاط: 0</span><span id="lv">❤️❤️❤️</span></div>
+
+<div id="start" class="panel">
+  <div class="cat">🐱🤖</div>
+  <h1>AI Crypto Cat</h1>
+  <p>حرّك القط يمين وشمال بصباعك<br>والقط يلقط العملات 🪙 ويتجنب القنابل 💣</p>
+  <p id="best"></p>
+  <button id="play">ابدأ اللعب</button>
+</div>
+
+<div id="over" class="panel hide">
+  <h1>خلصت اللعبة!</h1>
+  <p id="final"></p>
+  <button class="ad" id="adBtn">📺 شاهد إعلان واكمل بحياة زيادة</button>
+  <button id="again">العب من الأول</button>
+  <p id="msg" style="font-size:14px;color:#ffd54a"></p>
+</div>
+</div>
+
+<script>
+// ================== إعدادات الإعلانات ==================
+// 1) سجّل في https://partner.adsgram.ai واعمل Block من نوع Reward
+// 2) الصق رقم البلوك بدل الكلمة اللي تحت (أرقام بس، زي "12345")
+var ADSGRAM_BLOCK_ID = "YOUR_BLOCK_ID";
+// ======================================================
+
+var tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+var AdController = null;
+try {
+  if (window.Adsgram && ADSGRAM_BLOCK_ID !== "YOUR_BLOCK_ID") {
+    AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+  }
+} catch (e) { AdController = null; }
+
+var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+var W, H, dpr;
+function resize(){
+  dpr = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', resize); resize();
+
+var score, lives, items, catX, running, spawnT, speedMul, adUsed;
+var best = +(localStorage.getItem('aicat_best')||0);
+function el(id){return document.getElementById(id)}
+el('best').textContent = best ? 'أعلى نتيجة: '+best : '';
+
+function reset(){
+  score=0; lives=3; items=[]; catX=W/2; spawnT=0; speedMul=1; adUsed=false; hud();
+}
+function hud(){
+  el('sc').textContent='النقاط: '+score;
+  el('lv').textContent=new Array(Math.max(lives,0)+1).join('❤️');
+}
+function start(){
+  reset(); el('start').classList.add('hide'); el('over').classList.add('hide');
+  running=true; last=performance.now(); requestAnimationFrame(loop);
+}
+function gameOver(){
+  running=false;
+  if(score>best){best=score;localStorage.setItem('aicat_best',best)}
+  el('final').textContent='نتيجتك: '+score+'  |  أعلى نتيجة: '+best;
+  el('msg').textContent='';
+  el('adBtn').classList.toggle('hide', adUsed);
+  el('over').classList.remove('hide');
+}
+function moveTo(x){
+  var r=cv.getBoundingClientRect(); catX=Math.max(30,Math.min(W-30,x-r.left));
+}
+cv.addEventListener('touchmove',function(e){e.preventDefault();moveTo(e.touches[0].clientX)},{passive:false});
+cv.addEventListener('touchstart',function(e){moveTo(e.touches[0].clientX)},{passive:true});
+cv.addEventListener('mousemove',function(e){if(e.buttons)moveTo(e.clientX)});
+cv.addEventListener('mousedown',function(e){moveTo(e.clientX)});
+
+var last=0;
+function loop(t){
+  if(!running)return;
+  var dt=Math.min(0.04,(t-last)/1000); last=t;
+  spawnT-=dt;
+  if(spawnT<=0){
+    spawnT=Math.max(0.35,0.9-score*0.004);
+    items.push({x:20+Math.random()*(W-40),y:-30,bomb:Math.random()<0.25,v:(150+Math.random()*80)*speedMul});
+  }
+  speedMul=1+score*0.006;
+  var catY=H-70;
+  for(var i=items.length-1;i>=0;i--){
+    var it=items[i]; it.y+=it.v*dt;
+    if(it.y>catY-25 && it.y<catY+30 && Math.abs(it.x-catX)<42){
+      if(it.bomb){lives--;if(navigator.vibrate)navigator.vibrate(120);}
+      else{score++;}
+      items.splice(i,1);hud();
+      if(lives<=0){gameOver();return}
+    } else if(it.y>H+30){
+      items.splice(i,1);
+    }
+  }
+  ctx.clearRect(0,0,W,H);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='34px serif';
+  items.forEach(function(it){ctx.fillText(it.bomb?'💣':'🪙',it.x,it.y)});
+  ctx.font='64px serif'; ctx.fillText('🐱',catX,catY);
+  requestAnimationFrame(loop);
+}
+
+el('play').onclick=start;
+el('again').onclick=start;
+
+// ============ زرار الإعلان (مكافأة: حياة زيادة) ============
+el('adBtn').onclick=function(){
+  var msg=el('msg');
+  if(!AdController){
+    msg.textContent='الإعلانات لسه مش متفعلة (حط رقم البلوك في الكود).';
+    return;
+  }
+  AdController.show().then(function(result){
+    // المستخدم شاف الإعلان للآخر -> نديله المكافأة
+    adUsed=true; lives=1; items=[]; hud();
+    el('over').classList.add('hide'); running=true; last=performance.now(); requestAnimationFrame(loop);
+  }).catch(function(result){
+    // الإعلان وقف أو حصل خطأ -> مفيش مكافأة
+    msg.textContent='مفيش إعلان متاح دلوقتي، جرّب تاني بعد شوية.';
+  });
+};
+</script>
+</body>
+</html
