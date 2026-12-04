@@ -286,9 +286,18 @@ const AD_REWARD = 25;
 
 const $ = id => document.getElementById(id);
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {} try { tg.setHeaderColor && tg.setHeaderColor('#0b1220'); tg.setBackgroundColor && tg.setBackgroundColor('#0b1220'); } catch (e) {} }
 function haptic(kind){ try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred(kind || 'light'); } catch (e) {} }
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+let paused = false;                                  /* true while a dialog covers a running match */
+const sleep = ms => new Promise(r => {
+  let left = ms, last = performance.now();
+  (function tick(){
+    const now = performance.now();
+    if (!paused) left -= now - last;
+    last = now;
+    left <= 0 ? r() : setTimeout(tick, Math.min(left, 60));
+  })();
+});
 
 /* ---------------------------- Icons (inline SVG) ---------------------------- */
 const ICONS = {
@@ -432,7 +441,7 @@ en:{ dir:'ltr', name:'English', title:'Flag Wars', play:'Play', level:'Level', l
   howTitle:'How to play',
   how:['Roll the dice. You need a 6 to bring a token out of base.','Tokens run clockwise around the board, then up their colored lane to the center. You need an exact roll to finish.','Landing on an opponent sends it back to base, unless it is on a safe square (star or start square).','A 6, a capture or a token reaching the center gives another turn. Three 6s in a row lose the turn.','First to bring all tokens to the center wins. Every player plays for a country flag.'],
   ad:'Watch ad, earn points', adNotReady:'Ad not available right now - try again soon', adDone:'+25 bonus points!',
-  share:'Share & invite friends', shareText:"I'm playing Flag Wars ludo for ", footer:'Made with love - Flag Wars',
+  share:'Share & invite friends', shareText:pts => pts ? `I'm playing Flag Wars, ludo against 3 countries, and I'm on ${pts} points. Beat my score:` : `I'm playing Flag Wars, ludo against 3 countries. Think you can beat me?`, footer:'Made with love - Flag Wars',
   donateBtn:'Donate', donateTitle:'Support the game', donateNote:'Donating is completely optional. It is not connected to your points or to the ads, and nothing is given in return.',
   walletLabel:'TON wallet', openWallet:'Open in wallet', copyAddr:'Copy address', close:'Close', addrCopied:'Address copied' },
 ar:{ dir:'rtl', name:'العربية', title:'حرب الأعلام', play:'العب', level:'المستوى', levels:'المستويات', yourCountry:'دولتك', change:'غيّر',
@@ -449,7 +458,7 @@ ar:{ dir:'rtl', name:'العربية', title:'حرب الأعلام', play:'ال
   howTitle:'طريقة اللعب',
   how:['ارمِ النرد. تحتاج 6 عشان تطلع حجر من البيت.','الحجر بيلف اللوحة مع عقارب الساعة ويدخل الممر الملون ثم الوسط. لازم رقم مضبوط عشان تدخل.','لو وقفت على حجر خصم يتطرد ويرجع بيته، إلا لو كان على مربع آمن (نجمة أو مربع البداية).','6 أو طرد حجر أو وصول حجر للوسط = دور إضافي. 3 ستات ورا بعض تضيّع الدور.','أول واحد يوصّل كل أحجاره للوسط يفوز. كل لاعب بيلعب بعلم دولة.'],
   ad:'شوف إعلان واكسب نقاط', adNotReady:'الإعلان مش متاح دلوقتي - جرب كمان شوية', adDone:'+25 نقطة مكافأة!',
-  share:'شارك وادعُ صحابك', shareText:'بلعب لودو حرب الأعلام بدولة ', footer:'صنع بحب - Flag Wars',
+  share:'شارك وادعُ صحابك', shareText:pts => pts ? `بلعب حرب الأعلام، لودو ضد 3 دول، ومعايا ${pts} نقطة. اغلب نتيجتي:` : `بلعب حرب الأعلام، لودو ضد 3 دول. تقدر تغلبني؟`, footer:'صنع بحب - Flag Wars',
   donateBtn:'تبرع', donateTitle:'دعم اللعبة', donateNote:'التبرع اختياري تمامًا، ومش مرتبط بنقاطك ولا بالإعلانات. مفيش أي حاجة بترجعلك في المقابل.',
   walletLabel:'محفظة TON', openWallet:'افتح المحفظة', copyAddr:'انسخ العنوان', close:'إغلاق', addrCopied:'تم نسخ العنوان' },
 hi:{ dir:'ltr', name:'हिन्दी', title:'फ्लैग वॉर्स', play:'खेलें', level:'लेवल', levels:'लेवल', yourCountry:'आपका देश', change:'बदलें',
@@ -466,7 +475,7 @@ hi:{ dir:'ltr', name:'हिन्दी', title:'फ्लैग वॉर्�
   howTitle:'कैसे खेलें',
   how:['पासा फेंकें। गोटी को घर से निकालने के लिए 6 चाहिए।','गोटियाँ बोर्ड पर घड़ी की दिशा में चलती हैं, फिर अपनी रंगीन लेन से केंद्र में जाती हैं। केंद्र में पहुँचने के लिए सही अंक चाहिए।','अगर आप विरोधी की गोटी पर पहुँचते हैं तो वह घर लौट जाती है, सुरक्षित खाने (तारा या शुरुआती खाना) को छोड़कर।','6, गोटी काटना या गोटी का केंद्र पहुँचना एक और बारी देता है। लगातार तीन 6 पर बारी चली जाती है।','जो सबसे पहले अपनी सारी गोटियाँ केंद्र में पहुँचाए वह जीतता है। हर खिलाड़ी एक देश के झंडे से खेलता है।'],
   ad:'विज्ञापन देखें, अंक पाएँ', adNotReady:'विज्ञापन अभी उपलब्ध नहीं है - बाद में कोशिश करें', adDone:'+25 बोनस अंक!',
-  share:'शेयर करें और दोस्तों को बुलाएँ', shareText:'मैं Flag Wars लूडो खेल रहा हूँ, देश: ', footer:'प्यार से बनाया - Flag Wars',
+  share:'शेयर करें और दोस्तों को बुलाएँ', shareText:pts => pts ? `मैं Flag Wars खेल रहा हूँ, 3 देशों के खिलाफ लूडो, और मेरे ${pts} अंक हैं। मेरा स्कोर हराकर दिखाओ:` : `मैं Flag Wars खेल रहा हूँ, 3 देशों के खिलाफ लूडो। क्या मुझे हरा सकते हो?`, footer:'प्यार से बनाया - Flag Wars',
   donateBtn:'दान करें', donateTitle:'गेम को सपोर्ट करें', donateNote:'दान पूरी तरह वैकल्पिक है। इसका आपके अंकों या विज्ञापनों से कोई संबंध नहीं है, और बदले में कुछ नहीं मिलता।',
   walletLabel:'TON वॉलेट', openWallet:'वॉलेट में खोलें', copyAddr:'पता कॉपी करें', close:'बंद करें', addrCopied:'पता कॉपी हो गया' },
 id:{ dir:'ltr', name:'Indonesia', title:'Perang Bendera', play:'Main', level:'Level', levels:'Level', yourCountry:'Negaramu', change:'Ganti',
@@ -483,7 +492,7 @@ id:{ dir:'ltr', name:'Indonesia', title:'Perang Bendera', play:'Main', level:'Le
   howTitle:'Cara bermain',
   how:['Lempar dadu. Kamu butuh angka 6 untuk mengeluarkan bidak dari kandang.','Bidak berjalan searah jarum jam, lalu masuk jalur warnanya ke tengah. Butuh angka pas untuk masuk.','Jika mendarat di bidak lawan, bidak itu kembali ke kandang, kecuali di kotak aman (bintang atau kotak awal).','Angka 6, menangkap bidak, atau bidak sampai tengah memberi giliran tambahan. Tiga angka 6 berturut-turut hangus.','Siapa pertama membawa semua bidak ke tengah menang. Setiap pemain membawa bendera negara.'],
   ad:'Tonton iklan, dapat poin', adNotReady:'Iklan belum tersedia - coba lagi nanti', adDone:'+25 poin bonus!',
-  share:'Bagikan dan undang teman', shareText:'Aku main ludo Flag Wars untuk ', footer:'Dibuat dengan cinta - Flag Wars',
+  share:'Bagikan dan undang teman', shareText:pts => pts ? `Aku main Flag Wars, ludo lawan 3 negara, dan sudah ${pts} poin. Kalahkan skorku:` : `Aku main Flag Wars, ludo lawan 3 negara. Berani lawan aku?`, footer:'Dibuat dengan cinta - Flag Wars',
   donateBtn:'Donasi', donateTitle:'Dukung gamenya', donateNote:'Donasi sepenuhnya opsional. Tidak ada hubungannya dengan poin atau iklan, dan tidak ada imbalan apa pun.',
   walletLabel:'Wallet TON', openWallet:'Buka di wallet', copyAddr:'Salin alamat', close:'Tutup', addrCopied:'Alamat disalin' },
 ur:{ dir:'rtl', name:'اردو', title:'فلیگ وارز', play:'کھیلیں', level:'لیول', levels:'لیولز', yourCountry:'آپ کا ملک', change:'تبدیل',
@@ -500,7 +509,7 @@ ur:{ dir:'rtl', name:'اردو', title:'فلیگ وارز', play:'کھیلیں',
   howTitle:'کیسے کھیلیں',
   how:['ڈائس پھینکیں۔ گوٹی کو گھر سے نکالنے کے لیے 6 چاہیے۔','گوٹیاں بورڈ پر گھڑی کی سمت میں چلتی ہیں، پھر اپنی رنگین لین سے مرکز میں جاتی ہیں۔ مرکز میں پہنچنے کے لیے درست عدد چاہیے۔','اگر آپ مخالف کی گوٹی پر پہنچیں تو وہ گھر لوٹ جاتی ہے، سوائے محفوظ خانوں (ستارہ یا ابتدائی خانہ) کے۔','6، گوٹی پیٹنا یا گوٹی کا مرکز پہنچنا ایک اور باری دیتا ہے۔ لگاتار تین 6 پر باری ختم ہو جاتی ہے۔','جو سب سے پہلے اپنی تمام گوٹیاں مرکز پہنچائے وہ جیتتا ہے۔ ہر کھلاڑی ایک ملک کے جھنڈے سے کھیلتا ہے۔'],
   ad:'اشتہار دیکھیں، پوائنٹس پائیں', adNotReady:'اشتہار ابھی دستیاب نہیں - بعد میں کوشش کریں', adDone:'+25 بونس پوائنٹس!',
-  share:'شیئر کریں اور دوستوں کو بلائیں', shareText:'میں Flag Wars لوڈو کھیل رہا ہوں، ملک: ', footer:'محبت سے بنایا - Flag Wars',
+  share:'شیئر کریں اور دوستوں کو بلائیں', shareText:pts => pts ? `میں Flag Wars کھیل رہا ہوں، 3 ممالک کے خلاف لوڈو، اور میرے ${pts} پوائنٹس ہیں۔ میرا اسکور توڑ کر دکھاؤ:` : `میں Flag Wars کھیل رہا ہوں، 3 ممالک کے خلاف لوڈو۔ کیا مجھے ہرا سکتے ہو؟`, footer:'محبت سے بنایا - Flag Wars',
   donateBtn:'عطیہ', donateTitle:'گیم کی مدد کریں', donateNote:'عطیہ مکمل طور پر اختیاری ہے۔ اس کا آپ کے پوائنٹس یا اشتہارات سے کوئی تعلق نہیں، اور بدلے میں کچھ نہیں ملتا۔',
   walletLabel:'TON والیٹ', openWallet:'والیٹ میں کھولیں', copyAddr:'ایڈریس کاپی کریں', close:'بند کریں', addrCopied:'ایڈریس کاپی ہو گیا' },
 es:{ dir:'ltr', name:'Español', title:'Guerra de Banderas', play:'Jugar', level:'Nivel', levels:'Niveles', yourCountry:'Tu país', change:'Cambiar',
@@ -517,7 +526,7 @@ es:{ dir:'ltr', name:'Español', title:'Guerra de Banderas', play:'Jugar', level
   howTitle:'Cómo jugar',
   how:['Tira el dado. Necesitas un 6 para sacar una ficha de la base.','Las fichas giran en sentido horario y suben por su carril de color hasta el centro. Para entrar necesitas el número exacto.','Si caes sobre un rival, vuelve a su base, salvo en casillas seguras (estrella o salida).','Un 6, una captura o una ficha en el centro dan otro turno. Tres 6 seguidos pierden el turno.','Gana quien lleve primero todas sus fichas al centro. Cada jugador juega con una bandera.'],
   ad:'Mira un anuncio y gana puntos', adNotReady:'Anuncio no disponible ahora - prueba más tarde', adDone:'¡+25 puntos extra!',
-  share:'Comparte e invita a tus amigos', shareText:'Juego al ludo Flag Wars con ', footer:'Hecho con cariño - Flag Wars',
+  share:'Comparte e invita a tus amigos', shareText:pts => pts ? `Estoy jugando Flag Wars, ludo contra 3 países, y llevo ${pts} puntos. Supera mi puntuación:` : `Estoy jugando Flag Wars, ludo contra 3 países. ¿Puedes ganarme?`, footer:'Hecho con cariño - Flag Wars',
   donateBtn:'Donar', donateTitle:'Apoyar el juego', donateNote:'Donar es totalmente opcional. No tiene relación con tus puntos ni con los anuncios, y no se recibe nada a cambio.',
   walletLabel:'Cartera TON', openWallet:'Abrir en la cartera', copyAddr:'Copiar dirección', close:'Cerrar', addrCopied:'Dirección copiada' }
 };
@@ -816,8 +825,12 @@ cv.addEventListener('click', canvasTap);
 /* ---------------------------- Animation ---------------------------- */
 function tween(dur, fn){
   return new Promise(res => {
-    const t0 = performance.now();
-    (function step(now){ const k = Math.min(1, (now - t0) / dur); fn(k); k < 1 ? requestAnimationFrame(step) : res(); })(t0);
+    let elapsed = 0, last = performance.now();
+    (function step(now){
+      if (!paused) elapsed += now - last;
+      last = now;
+      const k = Math.min(1, elapsed / dur); fn(k); k < 1 ? requestAnimationFrame(step) : res();
+    })(last);
   });
 }
 async function hop(t, to, dur, h){
@@ -842,8 +855,12 @@ function show(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   if (id === 'game') requestAnimationFrame(resize);
 }
-const openModal = id => $(id).classList.add('open');
-const closeModal = id => $(id).classList.remove('open');
+function updatePause(){
+  paused = !!G && !G.over && (document.hidden || !!document.querySelector('#leaveModal.open, #howModal.open'));
+}
+const openModal = id => { $(id).classList.add('open'); updatePause(); };
+const closeModal = id => { $(id).classList.remove('open'); updatePause(); };
+document.addEventListener('visibilitychange', updatePause);
 const diffLabel = d => T()[d];
 
 function renderDice(v){
@@ -870,9 +887,9 @@ function rollValue(){
   const a = new Uint32Array(1);
   try { crypto.getRandomValues(a); return a[0] % 6 + 1; } catch (e) { return Math.floor(Math.random() * 6) + 1; }
 }
-async function animateRoll(g, v){
+async function animateRoll(g, v, quick){
   const b = $('diceBtn'); b.classList.add('rolling'); b.classList.remove('ready');
-  for (let i = 0; i < 7; i++){ renderDice(1 + Math.floor(Math.random() * 6)); sfx.roll(); await sleep(70); if (G !== g) return; }
+  for (let i = 0, n = quick ? 3 : 5; i < n; i++){ renderDice(1 + Math.floor(Math.random() * 6)); sfx.roll(); await sleep(quick ? 55 : 65); if (G !== g) return; }
   b.classList.remove('rolling'); renderDice(v); haptic('medium');
 }
 function waitDiceTap(g){
@@ -884,11 +901,12 @@ function waitDiceTap(g){
 $('diceBtn').addEventListener('click', () => { if (G && G.waitDice) G.waitDice(); });
 
 async function applyMove(g, seat, m){
+  const hopMs = g.seats[seat].human ? 130 : 105;
   const t = g.toks[seat][m.k], res = { captured:false, home:false };
   const gone = () => G !== g;
   for (let p = m.from + 1; p <= m.to; p++){
     t.p = p;
-    await hop(t, cellPos(seat, p, m.k, g.n), p === 1 && m.from === 0 ? 260 : 150, .35); sfx.hop();
+    await hop(t, cellPos(seat, p, m.k, g.n), p === 1 && m.from === 0 ? 220 : hopMs, .35); sfx.hop();
     if (gone()) return res;
   }
   if (m.to === 57){
@@ -914,17 +932,18 @@ async function runGame(g){
     while (again && live()){
       again = false;
       renderCards(); diceColor(seat);
-            if (st.human){ setStatus(() => T().yourTurn); await waitDiceTap(g); }
-      else { setStatus(() => T().botTurn(cn(st))); await sleep(650); }
+      if (st.human){ setStatus(() => T().yourTurn); await waitDiceTap(g); }
+      else { setStatus(() => T().botTurn(cn(st))); await sleep(380); }
       if (!live()) return;
-      const roll = rollValue(); await animateRoll(g, roll);
+      const roll = rollValue(), stuck = legalMoves(g, seat, roll).length === 0;
+      await animateRoll(g, roll, stuck && !st.human);       /* a bot with no move rolls and passes quickly */
       if (!live()) return;
       setStatus(() => T().rolled(cn(st), roll));
       sixes = roll === 6 ? sixes + 1 : 0;
-      await sleep(350); if (!live()) return;
-      if (sixes === 3){ setStatus(() => T().threeSixes); toast(T().threeSixes); await sleep(1100); break; }
+      await sleep(stuck && !st.human ? 180 : 260); if (!live()) return;
+      if (sixes === 3){ setStatus(() => T().threeSixes); toast(T().threeSixes); await sleep(900); break; }
       const moves = legalMoves(g, seat, roll);
-      if (!moves.length){ setStatus(() => cn(st) + ': ' + T().noMoves); await sleep(900); break; }
+      if (!moves.length){ setStatus(() => cn(st) + ': ' + T().noMoves); await sleep(st.human ? 800 : 450); break; }
       let m;
       if (st.human && moves.length > 1){
         g.movable = moves; setStatus(() => T().tapToken);
@@ -932,7 +951,7 @@ async function runGame(g){
         if (!live()) return;
         g.movable = [];
       } else {
-        await sleep(300); if (!live()) return;
+        await sleep(st.human ? 250 : 170); if (!live()) return;
         m = st.human ? moves[0] : aiPick(g, seat, moves);
       }
       const r = await applyMove(g, seat, m);
@@ -943,7 +962,7 @@ async function runGame(g){
       else if (r.home){ setStatus(() => cn(st) + ': ' + T().home); }
       if (roll === 6 || r.captured || r.home){
         again = true; if (roll === 6 && !r.captured && !r.home) setStatus(() => T().sixAgain);
-        await sleep(550);
+        await sleep(380);
       }
     }
     g.turn = (g.turn + 1) % 4;
@@ -983,13 +1002,14 @@ function startLevel(level){
   closeModal('resModal'); closeModal('leaveModal');
   S.sel = level; save();
   G = newGame(level);
+  updatePause();
   show('game');
   $('gTitle').textContent = T().level + ' ' + level;
   $('gSub').textContent = diffLabel(topDiff(level)) + ' · ' + T().tokens(G.n);
   renderDice(0); renderCards(); diceColor(3); setStatus('');
   runGame(G);
 }
-function leaveGame(){ if (G) G.over = true; G = null; closeModal('leaveModal'); closeModal('resModal'); show('menu'); renderMenu(); }
+function leaveGame(){ if (G) G.over = true; G = null; paused = false; closeModal('leaveModal'); closeModal('resModal'); show('menu'); renderMenu(); }
 
 /* ---------------------------- Menu ---------------------------- */
 function renderMenu(){
@@ -1067,7 +1087,7 @@ $('resAd').addEventListener('click', watchAd);
 
 /* ---------------------------- Share ---------------------------- */
 $('shareBtn').addEventListener('click', () => {
-  const c = byCode(S.country), text = T().shareText + iso(countryName(c));
+  const text = T().shareText(S.points);
   const viaTelegram = () => {
     const u = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent(text);
     try { if (tg && tg.initData && typeof tg.openTelegramLink === 'function'){ tg.openTelegramLink(u); return; } } catch (e) {}
