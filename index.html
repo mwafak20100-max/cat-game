@@ -7,8 +7,7 @@
 <title>Flag Wars</title>
 <!-- Telegram Mini Apps SDK (optional: the game also runs as a plain page) -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<!-- Ad SDK: add the ad network script here once the platform is approved, then set AD_BLOCK_ID below.
-     Example: <script src="https://sad.adsgram.ai/js/sad.min.js"></script> -->
+<!-- Ad SDKs (CleanAds, GigaPub) are loaded lazily by the script below when the player taps "Watch ad". -->
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{
@@ -279,9 +278,10 @@ button{font-family:inherit;color:inherit}
 const BOT_LINK = 'https://t.me/FlagWarsGameBot/play';
 const DONATE_ADDR = 'UQC3CMfrPiJYSJ0b5MLh3kwFFuMie2OxzDc0w0IGh77nSUhP';
 const TONKEEPER_URL = 'https://app.tonkeeper.com/transfer/' + DONATE_ADDR;
-/* Rewarded ads: keep AD_BLOCK_ID empty until an ad network approves the app.
-   With an empty id the ad button only shows a "not available" message. */
-const AD_BLOCK_ID = '';
+/* Rewarded ads. Nothing is loaded at start: the SDKs load on the first tap of the "Watch ad" button.
+   Order: CleanAds first, GigaPub if CleanAds fails or has no fill. Points are granted only for a completed view. */
+const CLEANADS = { src:'https://api.cleanads.ai/sdk/v1.js', placementId:'pl_9Bge43NNfD8o', appId:'3fc21d3d-9e47-45d0-a0a8-36d1a14e9655' };
+const GIGAPUB_SRC = 'https://ad.gigapub.tech/script?id=9499';
 const AD_REWARD = 25;
 
 const $ = id => document.getElementById(id);
@@ -1073,14 +1073,64 @@ $('resMenu').addEventListener('click', leaveGame);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') ['donateModal','howModal','leaveModal'].forEach(closeModal); });
 
 /* ---------------------------- Ads (optional, never automatic) ---------------------------- */
-let adController = null;
-function watchAd(){
+function deviceId(){
+  let id = '';
+  try { id = localStorage.getItem('flagwars_uid') || ''; } catch (e) {}
+  if (!id){
+    try { id = crypto.randomUUID(); }
+    catch (e) { id = 'fw-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); }
+    try { localStorage.setItem('flagwars_uid', id); } catch (e) {}
+  }
+  return id;
+}
+const scriptJobs = {};
+function loadScript(src, readyTest, ms){
+  if (readyTest()) return Promise.resolve();
+  if (!scriptJobs[src]){
+    scriptJobs[src] = new Promise((res, rej) => {
+      const el = document.createElement('script'); el.src = src; el.async = true;
+      el.onload = () => res(); el.onerror = () => { delete scriptJobs[src]; el.remove(); rej(new Error('load_failed')); };
+      document.head.appendChild(el);
+    });
+  }
+  const wait = new Promise((_, rej) => setTimeout(() => rej(new Error('load_timeout')), ms || 8000));
+  return Promise.race([scriptJobs[src], wait]).then(() => new Promise((res, rej) => {
+    const t0 = Date.now();
+    (function poll(){ readyTest() ? res() : Date.now() - t0 > 3000 ? rej(new Error('sdk_missing')) : setTimeout(poll, 100); })();
+  }));
+}
+const adReason = e => String((e && (e.reason || e.code || e.message)) || e || 'error');
+
+let cleanAd = null;
+async function showCleanAds(){
+  await loadScript(CLEANADS.src, () => window.CleanAds && typeof window.CleanAds.init === 'function');
+  if (!cleanAd) cleanAd = window.CleanAds.init({ placementId:CLEANADS.placementId, userId:deviceId(), test:false });
+  await cleanAd.show();                      /* resolves only when the ad was completed */
+}
+async function showGigaPub(){
+  await loadScript(GIGAPUB_SRC, () => typeof window.showGiga === 'function');
+  await window.showGiga();                   /* resolves when the ad was completed */
+}
+
+let adBusy = false;
+async function watchAd(){
+  if (adBusy) return;                        /* one ad at a time, so one tap cannot pay twice */
+  adBusy = true;
   const t = T();
-  try { if (!adController && AD_BLOCK_ID && window.Adsgram) adController = window.Adsgram.init({ blockId:AD_BLOCK_ID }); }
-  catch (e) { adController = null; }
-  if (!adController){ toast(t.adNotReady); return; }
-  let p; try { p = adController.show(); } catch (e) { toast(t.adNotReady); return; }
-  Promise.resolve(p).then(() => { S.points += AD_REWARD; save(); renderMenu(); toast(t.adDone); }).catch(() => toast(t.adNotReady));
+  let completed = false, closedByUser = false;
+  try {
+    try { await showCleanAds(); completed = true; }
+    catch (e) {
+      const r = adReason(e);
+      if (r === 'closed_early') closedByUser = true;      /* no reward and no second ad */
+      else if (r === 'already_showing') closedByUser = true;
+    }
+    if (!completed && !closedByUser){
+      try { await showGigaPub(); completed = true; } catch (e) {}
+    }
+  } finally { adBusy = false; }
+  if (completed){ S.points += AD_REWARD; save(); renderMenu(); toast(t.adDone); }
+  else if (!closedByUser){ toast(t.adNotReady); }
 }
 $('adBtn').addEventListener('click', watchAd);
 $('resAd').addEventListener('click', watchAd);
