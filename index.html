@@ -2,22 +2,14 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
 <title>Flag Wars</title>
 <!-- Telegram Mini Apps SDK -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-<!-- ============================================================
-     ADSGRAM AD UNIT  <-- put your Adsgram script here
-     1. Sign up at https://adsgram.ai and create a block (Task/Rewarded style).
-     2. Replace YOUR_BLOCK_ID below with the blockId Adsgram gives you.
-     3. Uncomment the script tag.
-
-     <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-     <div id="adsgram-ad-slot"
-          class="adsgram-ad"
-          data-blockid="YOUR_BLOCK_ID"></div>
-     ============================================================ -->
+<!-- Adsgram rewarded ads: platform Flag Wars (#59628), block 63447 -->
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -27,37 +19,43 @@
   }
   html,body{ height:100%; }
   body{
-    font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+    font-family:'Segoe UI',Roboto,Tahoma,Arial,sans-serif;
     background:var(--bg); color:var(--text);
     overscroll-behavior:none; user-select:none;
     padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
   }
-  [dir="ltr"] body{ font-family:'Segoe UI',Roboto,Arial,sans-serif; }
   #app{ max-width:480px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; }
 
   header{
-    display:flex; align-items:center; justify-content:space-between;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
     padding:12px 16px; background:var(--card); border-bottom:1px solid var(--border);
     position:sticky; top:0; z-index:10;
   }
-  header h1{ font-size:18px; font-weight:700; }
+  header h1{ font-size:18px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1 1 auto; min-width:0; }
   header h1 .flag{ font-size:22px; }
-  #langBtn{
-    background:var(--card2); color:var(--text); border:1px solid var(--border);
-    border-radius:20px; padding:6px 14px; font-size:13px; font-weight:600; cursor:pointer;
+  #langSel{
+    flex:0 0 auto; appearance:none; -webkit-appearance:none;
+    background-color:var(--card2); color:var(--text); border:1px solid var(--border);
+    border-radius:20px; padding:7px 30px 7px 12px; font-size:13px; font-weight:600;
+    font-family:inherit; cursor:pointer; max-width:56%;
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center;
   }
+  [dir="rtl"] #langSel{ padding:7px 12px 7px 28px; background-position:left 10px center; }
 
   main{ flex:1; padding:14px 14px 24px; display:flex; flex-direction:column; gap:14px; }
 
   .card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; }
 
   /* Country picker */
+  #picker{ display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
   #picker input{
+    flex:0 0 auto;
     width:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--border);
-    background:var(--bg); color:var(--text); font-size:15px; outline:none;
+    background:var(--bg); color:var(--text); font-size:15px; outline:none; font-family:inherit;
   }
   #picker input::placeholder{ color:var(--muted); }
-  #countryGrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; max-height:55vh; overflow-y:auto; }
+  #countryGrid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; flex:1 1 auto; min-height:0; overflow-y:auto; align-content:start; }
   .countryItem{
     background:var(--card2); border:2px solid transparent; border-radius:12px;
     padding:10px 6px; text-align:center; cursor:pointer; font-size:13px; line-height:1.3;
@@ -65,6 +63,7 @@
   .countryItem:active{ transform:scale(.96); }
   .countryItem .fl{ font-size:30px; display:block; margin-bottom:4px; }
   .countryItem.selected{ border-color:var(--accent); background:#3b2f14; }
+  #noCountry{ color:var(--muted); font-size:13px; padding:10px 2px; display:none; }
 
   /* Game */
   #myFlagZone{ text-align:center; padding:18px 10px; }
@@ -78,9 +77,9 @@
   #tapHint{ color:var(--muted); font-size:13px; margin-top:4px; }
   #myScoreRow{ display:flex; justify-content:center; gap:24px; margin-top:12px; }
   .statBox{ text-align:center; }
-  .statBox .num{ font-size:22px; font-weight:800; color:var(--accent); }
+  .statBox .num{ font-size:22px; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; }
   .statBox .lbl{ font-size:12px; color:var(--muted); }
-  #changeCountry{ margin-top:12px; background:none; border:none; color:var(--accent2); font-size:13px; cursor:pointer; text-decoration:underline; }
+  #changeCountry{ margin-top:12px; background:none; border:none; color:var(--accent2); font-size:13px; cursor:pointer; text-decoration:underline; font-family:inherit; }
 
   .floatPlus{
     position:fixed; font-size:24px; font-weight:800; color:var(--accent);
@@ -89,43 +88,82 @@
   @keyframes floatUp{ from{opacity:1; transform:translateY(0);} to{opacity:0; transform:translateY(-90px);} }
 
   /* Daily challenge */
-  #challenge .head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  #challenge .head{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
   #challenge .title{ font-weight:700; font-size:15px; }
-  #challenge .timer{ font-size:12px; color:var(--muted); }
+  #challenge .timer{ font-size:12px; color:var(--muted); text-align:end; }
   .bar{ height:10px; background:var(--bg); border-radius:6px; overflow:hidden; }
   .bar > div{ height:100%; width:0%; background:linear-gradient(90deg,var(--accent),#f97316); border-radius:6px; transition:width .2s; }
   #challenge .desc{ font-size:13px; color:var(--muted); margin-top:8px; }
   #challenge .done{ color:var(--good); font-weight:700; }
 
-  /* Leaderboard */
-  #board .title{ font-weight:700; font-size:15px; margin-bottom:4px; }
-  #board .demo{ font-size:11px; color:var(--muted); background:var(--card2); display:inline-block; padding:2px 8px; border-radius:10px; margin-bottom:10px; }
-  .row{ display:flex; align-items:center; gap:8px; padding:7px 0; font-size:14px; }
-  .row .rank{ width:22px; color:var(--muted); font-weight:700; text-align:center; }
+  /* Scores */
+  #board .title{ font-weight:700; font-size:15px; }
+  .note{ font-size:11px; color:var(--muted); line-height:1.45; margin:4px 0 10px; }
+  .best{ font-size:13px; font-weight:700; color:var(--accent); margin-bottom:6px; }
+  .empty{ font-size:13px; color:var(--muted); padding:6px 0; line-height:1.4; }
+  .row{ display:flex; align-items:center; gap:8px; padding:7px 0 12px; font-size:14px; position:relative; z-index:0; }
+  .row .rank{ width:22px; color:var(--muted); font-weight:700; text-align:center; flex:0 0 22px; }
   .row .fl{ font-size:20px; }
   .row .name{ flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row .pts{ font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
-  .row.me{ background:#3b2f14; border-radius:10px; padding:7px 6px; }
-  .row .mbar{ position:absolute; left:0; top:0; bottom:0; background:rgba(245,158,11,.12); border-radius:10px; z-index:-1; }
+  .row.me{ background:#3b2f14; border-radius:10px; padding:7px 6px 12px; }
+  .row .mbar{ position:absolute; inset-inline-start:0; inset-inline-end:0; bottom:2px; height:3px; background:rgba(148,163,184,.18); border-radius:2px; }
+  .row .mbar i{ display:block; height:100%; background:var(--accent); border-radius:2px; }
   .rowWrap{ position:relative; }
 
   /* Buttons */
   .btnRow{ display:flex; gap:10px; }
   .btn{
-    flex:1; border:none; border-radius:14px; padding:13px; font-size:15px; font-weight:700; cursor:pointer;
+    flex:1; border:none; border-radius:14px; padding:13px; font-size:15px; font-weight:700;
+    cursor:pointer; font-family:inherit; line-height:1.25;
   }
   .btnPrimary{ background:var(--accent); color:#1a1305; }
   .btnGhost{ background:var(--card2); color:var(--text); border:1px solid var(--border); }
   .btn:active{ transform:scale(.97); }
 
   footer{ text-align:center; color:var(--muted); font-size:11px; padding:10px 0 18px; }
+  .donateLink{
+    display:inline-block; background:transparent; color:var(--muted); font-family:inherit;
+    border:1px solid var(--border); border-radius:14px; padding:5px 14px; font-size:12px;
+    cursor:pointer; margin-bottom:8px;
+  }
+  .donateLink:active{ transform:scale(.97); }
+
+  /* Donate sheet */
+  #donateModal{
+    position:fixed; inset:0; background:rgba(2,6,23,.75); z-index:200;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  #donateModal.open{ display:flex; }
+  .modalCard{
+    background:var(--card); border:1px solid var(--border); border-radius:18px;
+    padding:18px; width:100%; max-width:360px; display:flex; flex-direction:column; gap:10px;
+  }
+  .modalTitle{ font-size:17px; font-weight:700; }
+  .modalNote{ font-size:13px; color:var(--muted); line-height:1.5; }
+  .walletLabel{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .addrBox{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; line-height:1.5;
+    color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:10px;
+    padding:9px 10px; word-break:break-all; direction:ltr; text-align:center; user-select:all;
+  }
+  .modalClose{
+    background:none; border:none; color:var(--muted); font-size:13px; font-family:inherit;
+    cursor:pointer; padding:6px; text-decoration:underline;
+  }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1><span class="flag">🏳️</span> <span id="t_title">حرب الأعلام</span></h1>
-    <button id="langBtn">العربية</button>
+    <h1><span class="flag">🏳️</span> <span id="t_title">Flag Wars</span></h1>
+    <select id="langSel" aria-label="Language">
+      <option value="ar">العربية</option>
+      <option value="en">English</option>
+      <option value="ru">Русский</option>
+      <option value="es">Español</option>
+      <option value="id">Indonesia</option>
+    </select>
   </header>
 
   <main>
@@ -134,12 +172,13 @@
       <h2 id="t_pick" style="font-size:16px;margin-bottom:10px;"></h2>
       <input id="searchBox" type="text" autocomplete="off">
       <div id="countryGrid"></div>
+      <div id="noCountry"></div>
     </section>
 
     <!-- Game screen -->
     <section id="game" style="display:none; flex-direction:column; gap:14px;">
       <div class="card" id="myFlagZone">
-        <span id="bigFlag">🇪🇬</span>
+        <span id="bigFlag">🏳️</span>
         <div id="myCountryName"></div>
         <div id="tapHint"></div>
         <div id="myScoreRow">
@@ -160,7 +199,8 @@
 
       <div class="card" id="board">
         <div class="title" id="t_board"></div>
-        <span class="demo" id="t_demo"></span>
+        <div class="note" id="boardNote"></div>
+        <div class="best" id="bestLine"></div>
         <div id="boardRows"></div>
       </div>
 
@@ -171,7 +211,23 @@
     </section>
   </main>
 
-  <footer id="t_footer"></footer>
+  <footer>
+    <button id="donateBtn" class="donateLink"></button>
+    <div id="t_footer"></div>
+  </footer>
+</div>
+
+<!-- Donate sheet: voluntary support, unrelated to points or ads -->
+<div id="donateModal" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
+  <div class="modalCard">
+    <div class="modalTitle" id="donateTitle"></div>
+    <div class="modalNote" id="donateNote"></div>
+    <div class="walletLabel" id="walletLabel"></div>
+    <div class="addrBox" id="donateAddr"></div>
+    <button class="btn btnPrimary" id="openWallet"></button>
+    <button class="btn btnGhost" id="copyAddr"></button>
+    <button class="modalClose" id="closeDonate"></button>
+  </div>
 </div>
 
 <script>
@@ -230,7 +286,7 @@ const COUNTRIES = [
 /* ================= i18n ================= */
 const STR = {
   ar:{
-    dir:'rtl', langBtn:'English', title:'حرب الأعلام',
+    dir:'rtl', title:'حرب الأعلام',
     pick:'اختر دولتك وابدأ الحرب 🏳️',
     search:'ابحث عن دولة...',
     tapHint:'دوس على العلم عشان تجمع نقاط لدولتك!',
@@ -240,88 +296,273 @@ const STR = {
     challengeText:(n)=>`اجمع ${n} نقطة لدولتك قبل منتصف الليل`,
     done:'التحدي اكتمل! أحسنت 🎉',
     remaining:'باقي على منتصف الليل',
-    board:'ترتيب الدول (مباشر)',
-    demo:'⚠️ بيانات تجريبية محلية - للتجربة فقط',
+    hUnit:' س', mUnit:' د',
+    board:'أفضل نتائجك',
+    boardNote:'الأرقام دي على الجهاز ده بس. ترتيب الدول بين اللاعبين لسه مش شغال.',
+    bestDay:'أحسن يوم',
+    todayLabel:'النهاردة',
+    empty:'لسه مفيش نتايج محفوظة. العب النهاردة عشان تبدأ.',
+    noCountry:'مفيش دولة بالاسم ده',
     share:'شارك وادعُ صحابك 📣',
     ad:'شوف إعلان واكسب نقاط 🎁',
-    adNotReady:'الإعلانات لسه مفعلة - ضيف الـ blockId بتاعك',
+    adNotReady:'الإعلان مش متاح دلوقتي - جرب كمان شوية',
     adDone:'+25 نقطة مكافأة! 🎁',
     shareText:'بلعب حرب الأعلام 🏳️ وبجيب نقاط لـ',
     footer:'صنع بحب ❤️ - Flag Wars',
+    donateBtn:'تبرع',
+    donateTitle:'دعم اللعبة',
+    donateNote:'التبرع اختياري تمامًا، ومش مرتبط بنقاطك ولا بالإعلانات. مفيش أي حاجة بترجعلك في المقابل.',
+    walletLabel:'محفظة TON',
+    openWallet:'افتح المحفظة',
+    copyAddr:'انسخ العنوان',
+    close:'إغلاق',
+    addrCopied:'تم نسخ العنوان',
     copied:'تم النسخ!'
   },
   en:{
-    dir:'ltr', langBtn:'العربية', title:'Flag Wars',
+    dir:'ltr', title:'Flag Wars',
     pick:'Pick your country and join the war 🏳️',
     search:'Search for a country...',
     tapHint:'Tap the flag to score points for your country!',
-    today:'Your taps today', total:'Your total points',
+    today:'Your points today', total:'Your total points',
     change:'Change country',
     challenge:"Today's challenge",
     challengeText:(n)=>`Score ${n} points for your country before midnight`,
     done:'Challenge complete! Well done 🎉',
     remaining:'left until midnight',
-    board:'Country leaderboard (live)',
-    demo:'⚠️ Simulated local data - demo only',
+    hUnit:'h', mUnit:'m',
+    board:'Your best scores',
+    boardNote:"Scores from this device only. The online country ranking isn't live yet.",
+    bestDay:'Best day',
+    todayLabel:'Today',
+    empty:'No saved scores yet. Play today to start your list.',
+    noCountry:'No country matches that name',
     share:'Share & invite friends 📣',
     ad:'Watch ad, earn points 🎁',
-    adNotReady:'Ads not live yet - add your blockId',
+    adNotReady:'Ad not available right now - try again soon',
     adDone:'+25 bonus points! 🎁',
     shareText:"I'm playing Flag Wars 🏳️ scoring for ",
     footer:'Made with ❤️ - Flag Wars',
+    donateBtn:'Donate',
+    donateTitle:'Support the game',
+    donateNote:'Donating is completely optional. It is not connected to your points or to the ads, and nothing is given in return.',
+    walletLabel:'TON wallet',
+    openWallet:'Open in wallet',
+    copyAddr:'Copy address',
+    close:'Close',
+    addrCopied:'Address copied',
     copied:'Copied!'
+  },
+  ru:{
+    dir:'ltr', title:'Война Флагов',
+    pick:'Выбери свою страну и вступай в войну 🏳️',
+    search:'Найти страну...',
+    tapHint:'Нажимай на флаг и приноси очки своей стране!',
+    today:'Очки сегодня', total:'Всего очков',
+    change:'Сменить страну',
+    challenge:'Задание дня',
+    challengeText:(n)=>`Набери ${n} очков для своей страны до полуночи`,
+    done:'Задание выполнено! Отлично 🎉',
+    remaining:'до полуночи',
+    hUnit:' ч', mUnit:' мин',
+    board:'Твои лучшие результаты',
+    boardNote:'Это результаты только на этом устройстве. Общий рейтинг стран пока не работает.',
+    bestDay:'Лучший день',
+    todayLabel:'Сегодня',
+    empty:'Сохранённых результатов пока нет. Сыграй сегодня, чтобы начать список.',
+    noCountry:'Страна не найдена',
+    share:'Поделиться и позвать друзей 📣',
+    ad:'Смотри рекламу и получай очки 🎁',
+    adNotReady:'Реклама сейчас недоступна — попробуй чуть позже',
+    adDone:'+25 бонусных очков! 🎁',
+    shareText:'Играю в Flag Wars 🏳️ и приношу очки за ',
+    footer:'Сделано с ❤️ - Flag Wars',
+    donateBtn:'Поддержать',
+    donateTitle:'Поддержать игру',
+    donateNote:'Поддержать игру можно по желанию. Это не связано с очками или рекламой, и ничего не даётся взамен.',
+    walletLabel:'Кошелёк TON',
+    openWallet:'Открыть в кошельке',
+    copyAddr:'Скопировать адрес',
+    close:'Закрыть',
+    addrCopied:'Адрес скопирован',
+    copied:'Скопировано!'
+  },
+  es:{
+    dir:'ltr', title:'Guerra de Banderas',
+    pick:'Elige tu país y únete a la guerra 🏳️',
+    search:'Busca un país...',
+    tapHint:'¡Toca la bandera para dar puntos a tu país!',
+    today:'Puntos de hoy', total:'Puntos totales',
+    change:'Cambiar de país',
+    challenge:'Reto del día',
+    challengeText:(n)=>`Consigue ${n} puntos para tu país antes de medianoche`,
+    done:'¡Reto completado! Bien hecho 🎉',
+    remaining:'para medianoche',
+    hUnit:' h', mUnit:' min',
+    board:'Tus mejores puntajes',
+    boardNote:'Son solo los puntajes de este dispositivo. El ranking de países en línea todavía no está activo.',
+    bestDay:'Mejor día',
+    todayLabel:'Hoy',
+    empty:'Aún no hay puntajes guardados. Juega hoy para empezar tu lista.',
+    noCountry:'Ningún país coincide con ese nombre',
+    share:'Comparte e invita a tus amigos 📣',
+    ad:'Mira un anuncio y gana puntos 🎁',
+    adNotReady:'El anuncio no está disponible ahora, inténtalo en un momento',
+    adDone:'¡+25 puntos de regalo! 🎁',
+    shareText:'Estoy jugando Flag Wars 🏳️ y sumando puntos para ',
+    footer:'Hecho con ❤️ - Flag Wars',
+    donateBtn:'Donar',
+    donateTitle:'Apoyar el juego',
+    donateNote:'Donar es totalmente opcional. No tiene relación con tus puntos ni con los anuncios, y no se recibe nada a cambio.',
+    walletLabel:'Cartera TON',
+    openWallet:'Abrir en la cartera',
+    copyAddr:'Copiar dirección',
+    close:'Cerrar',
+    addrCopied:'Dirección copiada',
+    copied:'¡Copiado!'
+  },
+  id:{
+    dir:'ltr', title:'Perang Bendera',
+    pick:'Pilih negaramu dan ikut perangnya 🏳️',
+    search:'Cari negara...',
+    tapHint:'Ketuk bendera untuk mengumpulkan poin bagi negaramu!',
+    today:'Poin hari ini', total:'Total poin',
+    change:'Ganti negara',
+    challenge:'Tantangan hari ini',
+    challengeText:(n)=>`Kumpulkan ${n} poin untuk negaramu sebelum tengah malam`,
+    done:'Tantangan selesai! Mantap 🎉',
+    remaining:'sampai tengah malam',
+    hUnit:' j', mUnit:' mnt',
+    board:'Skor terbaikmu',
+    boardNote:'Ini hanya skor di perangkat ini. Peringkat negara online belum aktif.',
+    bestDay:'Hari terbaik',
+    todayLabel:'Hari ini',
+    empty:'Belum ada skor tersimpan. Main hari ini untuk memulai daftar.',
+    noCountry:'Tidak ada negara dengan nama itu',
+    share:'Bagikan dan undang teman 📣',
+    ad:'Tonton iklan, dapat poin 🎁',
+    adNotReady:'Iklan belum tersedia sekarang, coba lagi nanti',
+    adDone:'+25 poin bonus! 🎁',
+    shareText:'Aku main Flag Wars 🏳️ dan mengumpulkan poin untuk ',
+    footer:'Dibuat dengan ❤️ - Flag Wars',
+    donateBtn:'Donasi',
+    donateTitle:'Dukung gamenya',
+    donateNote:'Donasi sepenuhnya opsional. Tidak ada hubungannya dengan poin atau iklan, dan tidak ada imbalan apa pun.',
+    walletLabel:'Dompet TON',
+    openWallet:'Buka di wallet',
+    copyAddr:'Salin alamat',
+    close:'Tutup',
+    addrCopied:'Alamat disalin',
+    copied:'Tersalin!'
   }
 };
-let lang = localStorage.getItem('fw_lang') || 'en';
+const LANGS = ['ar','en','ru','es','id'];
+const LOCALES = {ar:'ar-EG', en:'en-US', ru:'ru-RU', es:'es-ES', id:'id-ID'};
+
+/* ================= Storage helpers (safe in restricted webviews) ================= */
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch(e){} },
+  json(k, d){
+    try { const v = JSON.parse(LS.get(k, '')); return v === null || v === undefined ? d : v; }
+    catch(e){ return d; }
+  }
+};
+
+function pickLang(){
+  const stored = LS.get('fw_lang', '');
+  if (STR[stored]) return stored;
+  let code = '';
+  try {
+    code = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code)
+        || navigator.language || 'en';
+  } catch(e){ code = 'en'; }
+  code = String(code).toLowerCase().slice(0, 2);
+  return STR[code] ? code : 'en';
+}
+let lang = pickLang();
 function T(){ return STR[lang]; }
 
 /* ================= State ================= */
-const todayKey = () => new Date().toISOString().slice(0,10); // UTC day; switch to local slice if preferred
 const localDayKey = () => {
   const d = new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 };
-let myCountry = localStorage.getItem('fw_country') || '';
-let myTotal = parseInt(localStorage.getItem('fw_total') || '0', 10);
-let dayData = JSON.parse(localStorage.getItem('fw_day') || '{}');
-if (dayData.date !== localDayKey()) dayData = { date: localDayKey(), taps: 0, adUsed: false };
+
+let myCountry = LS.get('fw_country', '');
+let myTotal = parseInt(LS.get('fw_total', '0'), 10);
+if (!isFinite(myTotal) || myTotal < 0) myTotal = 0;
+
+let dayData = LS.json('fw_day', null);
+if (!dayData || typeof dayData !== 'object' || dayData.date !== localDayKey() || typeof dayData.taps !== 'number') {
+  dayData = { date: localDayKey(), taps: 0, adUsed: false };
+}
+
+/* Local score history: one entry per day this device played.
+   { d:'YYYY-MM-DD', p: points that day, c: country code }  — nothing simulated. */
+let history = LS.json('fw_history', []);
+if (!Array.isArray(history)) history = [];
+history = history.filter(h => h && typeof h.d === 'string' && typeof h.p === 'number' && h.p > 0);
 
 function save(){
-  localStorage.setItem('fw_country', myCountry);
-  localStorage.setItem('fw_total', String(myTotal));
-  localStorage.setItem('fw_day', JSON.stringify(dayData));
+  LS.set('fw_country', myCountry);
+  LS.set('fw_total', String(myTotal));
+  LS.set('fw_day', JSON.stringify(dayData));
 }
 
-/* ================= Simulated leaderboard (DEMO - clearly marked) =================
-   Deterministic per-day fake scores so the board looks alive.
-   Replace this with your backend (Bot API / Supabase / Firebase) for real data. */
-function seededScore(code, day){
-  let h = 0;
-  const s = code + day;
-  for (let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) >>> 0; }
-  return 50 + (h % 4000); // 50..4050 fake daily points
-}
-function getBoard(){
-  const day = localDayKey();
-  const rows = COUNTRIES.map(c => ({
-    ...c,
-    pts: seededScore(c.code, day) + (c.code === myCountry ? dayData.taps : 0)
-  }));
-  rows.sort((a,b)=>b.pts-a.pts);
-  return rows;
+function recordDay(dayKey, points, country){
+  const d = dayKey || localDayKey();
+  const p = (typeof points === 'number') ? points : dayData.taps;
+  const c = country || myCountry || '';
+  if (p <= 0) return;
+  const entry = { d: d, p: p, c: c };
+  const i = history.findIndex(h => h.d === d);
+  if (i >= 0) history[i] = entry; else history.push(entry);
+  history.sort((a,b) => a.d < b.d ? 1 : (a.d > b.d ? -1 : 0));
+  if (history.length > 60) history = history.slice(0, 60);
+  LS.set('fw_history', JSON.stringify(history));
 }
 
 /* ================= Daily challenge ================= */
 const CHALLENGE_GOAL = 100;
 
-/* ================= Rendering ================= */
+/* ================= Helpers ================= */
 const $ = id => document.getElementById(id);
+function nf(n){
+  try { return Number(n).toLocaleString(LOCALES[lang] || 'en-US'); }
+  catch(e){ return String(n); }
+}
+let _dn;
+function regionNames(){
+  if (_dn !== undefined) return _dn;
+  try { _dn = new Intl.DisplayNames([lang], { type:'region' }); }
+  catch(e){ _dn = null; }
+  return _dn;
+}
+function countryName(c){
+  if (!c) return '';
+  if (lang === 'ar') return c.ar;
+  if (lang === 'en') return c.en;
+  const dn = regionNames();
+  if (dn) { try { const n = dn.of(c.code); if (n) return n; } catch(e){} }
+  return c.en;
+}
+function countryByCode(code){ return COUNTRIES.find(c => c.code === code) || null; }
+function dateLabel(key){
+  if (key === localDayKey()) return T().todayLabel;
+  const p = key.split('-');
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12);
+  try {
+    return d.toLocaleDateString(LOCALES[lang] || 'en-US', { day:'numeric', month:'short' });
+  } catch(e){ return key; }
+}
 
+/* ================= Rendering ================= */
 function applyLang(){
   const s = T();
   document.documentElement.lang = lang;
   document.documentElement.dir = s.dir;
-  $('langBtn').textContent = s.langBtn;
+  $('langSel').value = lang;
   $('t_title').textContent = s.title;
   $('t_pick').textContent = s.pick;
   $('searchBox').placeholder = s.search;
@@ -331,38 +572,48 @@ function applyLang(){
   $('changeCountry').textContent = s.change;
   $('t_challenge').textContent = s.challenge;
   $('t_board').textContent = s.board;
-  $('t_demo').textContent = s.demo;
+  $('boardNote').textContent = s.boardNote;
+  $('noCountry').textContent = s.noCountry;
   $('shareBtn').textContent = s.share;
   $('adBtn').textContent = s.ad;
   $('t_footer').textContent = s.footer;
+  $('donateBtn').textContent = s.donateBtn;
+  $('donateTitle').textContent = s.donateTitle;
+  $('donateNote').textContent = s.donateNote;
+  $('walletLabel').textContent = s.walletLabel;
+  $('openWallet').textContent = s.openWallet;
+  $('copyAddr').textContent = s.copyAddr;
+  $('closeDonate').textContent = s.close;
   renderCountryGrid($('searchBox').value);
   renderStats(); renderChallenge(); renderBoard();
 }
 
 function renderCountryGrid(filter){
-  const s = T();
-  const f = (filter||'').trim().toLowerCase();
+  const f = (filter || '').trim().toLowerCase();
   const grid = $('countryGrid');
   grid.innerHTML = '';
-  COUNTRIES.filter(c => !f || c.en.toLowerCase().includes(f) || c.ar.includes(f))
-    .forEach(c => {
-      const d = document.createElement('div');
-      d.className = 'countryItem' + (c.code===myCountry ? ' selected' : '');
-      d.innerHTML = '<span class="fl">'+c.flag+'</span>' + (lang==='ar'?c.ar:c.en);
-      d.onclick = () => { myCountry = c.code; save(); haptic('medium'); showGame(); };
-      grid.appendChild(d);
-    });
+  const list = COUNTRIES.filter(c => !f
+    || c.en.toLowerCase().includes(f)
+    || c.ar.includes(f)
+    || countryName(c).toLowerCase().includes(f));
+  list.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'countryItem' + (c.code === myCountry ? ' selected' : '');
+    d.dataset.code = c.code;
+    d.innerHTML = '<span class="fl">' + c.flag + '</span>' + countryName(c);
+    d.onclick = () => { myCountry = c.code; save(); haptic('medium'); showGame(); };
+    grid.appendChild(d);
+  });
+  $('noCountry').style.display = list.length ? 'none' : 'block';
 }
 
-function countryName(c){ return lang==='ar' ? c.ar : c.en; }
-
 function renderStats(){
-  const c = COUNTRIES.find(x=>x.code===myCountry);
+  const c = countryByCode(myCountry);
   if (!c) return;
   $('bigFlag').textContent = c.flag;
   $('myCountryName').textContent = countryName(c);
-  $('todayTaps').textContent = dayData.taps.toLocaleString(lang==='ar'?'ar-EG':'en');
-  $('myTotal').textContent = myTotal.toLocaleString(lang==='ar'?'ar-EG':'en');
+  $('todayTaps').textContent = nf(dayData.taps);
+  $('myTotal').textContent = nf(myTotal);
 }
 
 function renderChallenge(){
@@ -371,110 +622,222 @@ function renderChallenge(){
   $('challengeBar').style.width = pct + '%';
   const done = dayData.taps >= CHALLENGE_GOAL;
   $('challengeDesc').innerHTML = done
-    ? '<span class="done">'+s.done+'</span>'
-    : s.challengeText(CHALLENGE_GOAL) + ' · <b>'+pct+'%</b>';
+    ? '<span class="done">' + s.done + '</span>'
+    : s.challengeText(CHALLENGE_GOAL) + '&nbsp;·&nbsp;<b style="white-space:nowrap">' + nf(pct) + '%</b>';
   const now = new Date();
-  const mid = new Date(now); mid.setHours(24,0,0,0);
-  const ms = mid - now;
-  const hh = Math.floor(ms/3600000), mm = Math.floor(ms%3600000/60000);
-  $('challengeTimer').textContent = hh+'h '+mm+'m ' + s.remaining;
+  const mid = new Date(now); mid.setHours(24, 0, 0, 0);
+  const ms = Math.max(0, mid - now);
+  const hh = Math.floor(ms / 3600000), mm = Math.floor(ms % 3600000 / 60000);
+  $('challengeTimer').textContent = nf(hh) + s.hUnit + ' ' + nf(mm) + s.mUnit + ' ' + s.remaining;
 }
 
 function renderBoard(){
-  const rows = getBoard();
-  const top = rows.slice(0,10);
-  const mine = rows.findIndex(r=>r.code===myCountry);
-  const max = top.length ? top[0].pts : 1;
+  const s = T();
   const box = $('boardRows');
   box.innerHTML = '';
+  const today = localDayKey();
+  const rows = history.slice().sort((a,b) => (b.p - a.p) || (a.d < b.d ? 1 : -1));
+  const best = rows[0];
+  $('bestLine').textContent = best
+    ? '🏆 ' + s.bestDay + ': ' + nf(best.p) + ' · ' + dateLabel(best.d)
+    : '';
+
+  if (!rows.length){
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = s.empty;
+    box.appendChild(e);
+    return;
+  }
+
+  const max = Math.max(1, rows[0].p);
+  const medals = ['🥇','🥈','🥉'];
   const addRow = (r, i) => {
+    const c = countryByCode(r.c);
     const wrap = document.createElement('div');
     wrap.className = 'rowWrap';
-    const medals = ['🥇','🥈','🥉'];
-    wrap.innerHTML =
-      '<div class="row'+(r.code===myCountry?' me':'')+'">' +
-      '<span class="mbar" style="width:'+Math.round(r.pts/max*100)+'%"></span>' +
-      '<span class="rank">'+(medals[i]||(i+1))+'</span>' +
-      '<span class="fl">'+r.flag+'</span>' +
-      '<span class="name">'+countryName(r)+'</span>' +
-      '<span class="pts">'+r.pts.toLocaleString(lang==='ar'?'ar-EG':'en')+'</span>' +
-      '</div>';
+    const row = document.createElement('div');
+    row.className = 'row' + (r.d === today ? ' me' : '');
+    row.innerHTML =
+      '<span class="mbar"><i style="width:' + Math.round(r.p / max * 100) + '%"></i></span>' +
+      '<span class="rank">' + (medals[i] || (i + 1)) + '</span>' +
+      '<span class="fl">' + (c ? c.flag : '🏳️') + '</span>' +
+      '<span class="name">' + dateLabel(r.d) + '</span>' +
+      '<span class="pts">' + nf(r.p) + '</span>';
+    wrap.appendChild(row);
     box.appendChild(wrap);
   };
+
+  const top = rows.slice(0, 5);
   top.forEach(addRow);
-  if (mine >= 10) addRow(rows[mine], mine);
+  if (!top.some(r => r.d === today)){
+    const mineIdx = rows.findIndex(r => r.d === today);
+    if (mineIdx >= 0) addRow(rows[mineIdx], mineIdx);
+  }
 }
 
 function showGame(){
   $('picker').style.display = 'none';
-  const g = $('game');
-  g.style.display = 'flex';
+  $('game').style.display = 'flex';
   renderStats(); renderChallenge(); renderBoard();
 }
 
 /* ================= Interactions ================= */
 $('bigFlag').addEventListener('click', e => {
+  if (!myCountry) return;
   dayData.taps++; myTotal++;
+  recordDay();
   save();
   haptic('light');
-  // floating +1
   const p = document.createElement('span');
   p.className = 'floatPlus';
   p.textContent = '+1';
-  p.style.left = (e.clientX - 12) + 'px';
-  p.style.top = (e.clientY - 20) + 'px';
+  p.style.left = ((e.clientX || 0) - 12) + 'px';
+  p.style.top = ((e.clientY || 0) - 20) + 'px';
   document.body.appendChild(p);
-  setTimeout(()=>p.remove(), 800);
-  renderStats(); renderChallenge();
-  if (dayData.taps % 10 === 0) renderBoard(); // refresh board periodically
+  setTimeout(() => p.remove(), 800);
+  renderStats(); renderChallenge(); renderBoard();
 });
 
 $('searchBox').addEventListener('input', e => renderCountryGrid(e.target.value));
 
 $('changeCountry').addEventListener('click', () => {
   $('game').style.display = 'none';
-  $('picker').style.display = 'block';
+  $('picker').style.display = 'flex';
   renderCountryGrid($('searchBox').value);
 });
 
-$('langBtn').addEventListener('click', () => {
-  lang = lang === 'ar' ? 'en' : 'ar';
-  localStorage.setItem('fw_lang', lang);
+$('langSel').addEventListener('change', e => {
+  const v = e.target.value;
+  if (!STR[v]) return;
+  lang = v; _dn = undefined;
+  LS.set('fw_lang', lang);
   applyLang();
 });
 
 $('shareBtn').addEventListener('click', () => {
-  const c = COUNTRIES.find(x=>x.code===myCountry);
+  const c = countryByCode(myCountry);
   const s = T();
-  const bot = 'FlagWarsGameBot'; // <-- replace with your bot username, e.g. FlagWarsBot
-  const url = 'https://t.me/' + bot + '/app';
-  const text = s.shareText + (c ? countryName(c)+' '+c.flag : '') + ' ⚔️';
-  const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
-  if (tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, '_blank');
+  const url = 'https://t.me/FlagWarsGameBot/play';
+  const text = s.shareText + (c ? countryName(c) + ' ' + c.flag : '') + ' ⚔️';
+
+  const copyLink = () => { copyText(url); toast(s.copied + ' ' + url); };
+  const telegramShare = () => {
+    const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+    try {
+      if (tg && tg.initData && typeof tg.openTelegramLink === 'function') { tg.openTelegramLink(shareUrl); return; }
+    } catch(e){}
+    let w = null;
+    try { w = window.open(shareUrl, '_blank'); } catch(e){ w = null; }
+    if (!w) copyLink();
+  };
+
+  /* 1) native share sheet (Web Share API) where the platform has it */
+  if (navigator.share) {
+    try {
+      navigator.share({ title: 'Flag Wars', text: text, url: url }).catch(err => {
+        if (err && err.name === 'AbortError') return;   // user closed the sheet
+        telegramShare();
+      });
+      return;
+    } catch(e){ /* fall through to the next option */ }
+  }
+  /* 2) Telegram's own "share to a chat" link, 3) copy the link */
+  telegramShare();
 });
+
+/* Adsgram rewarded ads: block 63447 */
+let fwAd = null;
+try { fwAd = window.Adsgram ? window.Adsgram.init({ blockId: '63447' }) : null; } catch (e) { fwAd = null; }
 
 $('adBtn').addEventListener('click', () => {
   const s = T();
-  /* ADSGRAM REWARDED AD (uncomment after adding the script + blockId above):
-     window.Adsgram && Adsgram.init({ blockId: 'YOUR_BLOCK_ID' }).show()
-       .then(() => { dayData.adUsed = true; dayData.taps += 25; myTotal += 25; save(); renderStats(); renderChallenge(); renderBoard(); toast(s.adDone); })
-       .catch(() => {});
-  */
-  toast(s.adNotReady);
+  if (!fwAd) { toast(s.adNotReady); return; }
+  let p;
+  try { p = fwAd.show(); } catch (e) { toast(s.adNotReady); return; }
+  Promise.resolve(p)
+    .then(() => {
+      dayData.adUsed = true;
+      dayData.taps += 25;
+      myTotal += 25;
+      recordDay(); save();
+      renderStats(); renderChallenge(); renderBoard();
+      toast(s.adDone);
+    })
+    .catch(() => { toast(s.adNotReady); });
+});
+
+/* ================= Donate (voluntary, no rewards, no effect on the game) ================= */
+const DONATE_ADDR = 'UQC3CMfrPiJYSJ0b5MLh3kwFFuMie2OxzDc0w0IGh77nSUhP';
+const TONKEEPER_URL = 'https://app.tonkeeper.com/transfer/' + DONATE_ADDR;
+
+function copyText(value){
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch(e){}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch(e){ return false; }
+}
+
+function openDonate(){
+  $('donateAddr').textContent = DONATE_ADDR;
+  $('donateModal').classList.add('open');
+}
+function closeDonate(){ $('donateModal').classList.remove('open'); }
+
+$('donateBtn').addEventListener('click', openDonate);
+$('closeDonate').addEventListener('click', closeDonate);
+$('donateModal').addEventListener('click', e => { if (e.target === $('donateModal')) closeDonate(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDonate(); });
+
+$('openWallet').addEventListener('click', () => {
+  const s = T();
+  try {
+    if (tg && typeof tg.openLink === 'function') { tg.openLink(TONKEEPER_URL); return; }
+  } catch(e){}
+  let w = null;
+  try { w = window.open(TONKEEPER_URL, '_blank'); } catch(e){ w = null; }
+  if (!w) { copyText(DONATE_ADDR); toast(s.addrCopied); }
+});
+
+$('copyAddr').addEventListener('click', () => {
+  copyText(DONATE_ADDR);
+  toast(T().addrCopied);
 });
 
 function toast(msg){
   const t = document.createElement('div');
   t.textContent = msg;
-  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card2);color:var(--text);padding:10px 18px;border-radius:24px;font-size:14px;z-index:99;border:1px solid var(--border);white-space:nowrap;';
+  t.style.cssText = 'position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--card2);color:var(--text);padding:10px 18px;border-radius:24px;font-size:14px;z-index:300;border:1px solid var(--border);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;';
   document.body.appendChild(t);
-  setTimeout(()=>t.remove(), 2200);
+  setTimeout(() => t.remove(), 2200);
 }
 
 /* ================= Boot ================= */
 applyLang();
 if (myCountry) showGame();
-setInterval(renderChallenge, 30000); // countdown refresh
+setInterval(() => {
+  if (dayData.date !== localDayKey()){   // midnight passed while the page was open
+    recordDay(dayData.date, dayData.taps, myCountry);
+    dayData = { date: localDayKey(), taps: 0, adUsed: false };
+    save();
+    renderStats(); renderBoard();
+  }
+  renderChallenge();
+}, 30000); // countdown refresh + day rollover
 </script>
 </body>
-</html
+</html>
+
