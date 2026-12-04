@@ -241,6 +241,7 @@ button{font-family:inherit;color:inherit}
   <button class="btn btnPrimary" id="resNext"></button>
   <button class="btn btnGhost" id="resAgain"></button>
   <button class="btn btnGhost" id="resAd"></button>
+  <button class="btn btnGhost" id="resShare"></button>
   <button class="mClose" id="resMenu"></button>
 </div></div>
 
@@ -282,6 +283,11 @@ const TONKEEPER_URL = 'https://app.tonkeeper.com/transfer/' + DONATE_ADDR;
    Order: CleanAds first, GigaPub if CleanAds fails or has no fill. Points are granted only for a completed view. */
 const CLEANADS = { src:'https://api.cleanads.ai/sdk/v1.js', placementId:'pl_9Bge43NNfD8o', appId:'3fc21d3d-9e47-45d0-a0a8-36d1a14e9655' };
 const GIGAPUB_SRC = 'https://ad.gigapub.tech/script?id=9499';
+/* Interstitial (between games). CleanAds formats are per placement, so this needs its own placement
+   created with the "Interstitial" format. Leave empty to keep interstitials off. GigaPub's docs only describe
+   rewarded video for showGiga(), so it is not used for interstitials unless that is confirmed. */
+const INTERSTITIAL = { cleanAdsPlacementId:'pl_-AQxs9_v2AEm', gigaPubOk:false, safetyMs:60000 };
+const interstitialEvery = () => LEVELS.length > 8 ? 3 : 2;   /* every 2 finished games, every 3 if the level list is long */
 const AD_REWARD = 25;
 
 const $ = id => document.getElementById(id);
@@ -441,7 +447,7 @@ en:{ dir:'ltr', name:'English', title:'Flag Wars', play:'Play', level:'Level', l
   howTitle:'How to play',
   how:['Roll the dice. You need a 6 to bring a token out of base.','Tokens run clockwise around the board, then up their colored lane to the center. You need an exact roll to finish.','Landing on an opponent sends it back to base, unless it is on a safe square (star or start square).','A 6, a capture or a token reaching the center gives another turn. Three 6s in a row lose the turn.','First to bring all tokens to the center wins. Every player plays for a country flag.'],
   ad:'Watch ad, earn points', adNotReady:'Ad not available right now - try again soon', adDone:'+25 bonus points!',
-  share:'Share & invite friends', shareText:pts => pts ? `I'm playing Flag Wars, ludo against 3 countries, and I'm on ${pts} points. Beat my score:` : `I'm playing Flag Wars, ludo against 3 countries. Think you can beat me?`, footer:'Made with love - Flag Wars',
+  share:'Share & invite friends', shareText:`Flag Wars - ludo where you play for your country's flag. Can you beat 3 countries? Play here:`, shareBonus:`+30 bonus points for sharing!`, inviteCopied:`Invite copied - paste it in a chat`, footer:'Made with love - Flag Wars',
   donateBtn:'Donate', donateTitle:'Support the game', donateNote:'Donating is completely optional. It is not connected to your points or to the ads, and nothing is given in return.',
   walletLabel:'TON wallet', openWallet:'Open in wallet', copyAddr:'Copy address', close:'Close', addrCopied:'Address copied' },
 ar:{ dir:'rtl', name:'العربية', title:'حرب الأعلام', play:'العب', level:'المستوى', levels:'المستويات', yourCountry:'دولتك', change:'غيّر',
@@ -458,7 +464,7 @@ ar:{ dir:'rtl', name:'العربية', title:'حرب الأعلام', play:'ال
   howTitle:'طريقة اللعب',
   how:['ارمِ النرد. تحتاج 6 عشان تطلع حجر من البيت.','الحجر بيلف اللوحة مع عقارب الساعة ويدخل الممر الملون ثم الوسط. لازم رقم مضبوط عشان تدخل.','لو وقفت على حجر خصم يتطرد ويرجع بيته، إلا لو كان على مربع آمن (نجمة أو مربع البداية).','6 أو طرد حجر أو وصول حجر للوسط = دور إضافي. 3 ستات ورا بعض تضيّع الدور.','أول واحد يوصّل كل أحجاره للوسط يفوز. كل لاعب بيلعب بعلم دولة.'],
   ad:'شوف إعلان واكسب نقاط', adNotReady:'الإعلان مش متاح دلوقتي - جرب كمان شوية', adDone:'+25 نقطة مكافأة!',
-  share:'شارك وادعُ صحابك', shareText:pts => pts ? `بلعب حرب الأعلام، لودو ضد 3 دول، ومعايا ${pts} نقطة. اغلب نتيجتي:` : `بلعب حرب الأعلام، لودو ضد 3 دول. تقدر تغلبني؟`, footer:'صنع بحب - Flag Wars',
+  share:'شارك وادعُ صحابك', shareText:`حرب الأعلام - لودو بعلم بلدك. تقدر تغلب 3 دول؟ العب هنا:`, shareBonus:`+30 نقطة مكافأة على المشاركة!`, inviteCopied:`تم نسخ الدعوة - الصقها في أي محادثة`, footer:'صنع بحب - Flag Wars',
   donateBtn:'تبرع', donateTitle:'دعم اللعبة', donateNote:'التبرع اختياري تمامًا، ومش مرتبط بنقاطك ولا بالإعلانات. مفيش أي حاجة بترجعلك في المقابل.',
   walletLabel:'محفظة TON', openWallet:'افتح المحفظة', copyAddr:'انسخ العنوان', close:'إغلاق', addrCopied:'تم نسخ العنوان' },
 hi:{ dir:'ltr', name:'हिन्दी', title:'फ्लैग वॉर्स', play:'खेलें', level:'लेवल', levels:'लेवल', yourCountry:'आपका देश', change:'बदलें',
@@ -475,7 +481,7 @@ hi:{ dir:'ltr', name:'हिन्दी', title:'फ्लैग वॉर्�
   howTitle:'कैसे खेलें',
   how:['पासा फेंकें। गोटी को घर से निकालने के लिए 6 चाहिए।','गोटियाँ बोर्ड पर घड़ी की दिशा में चलती हैं, फिर अपनी रंगीन लेन से केंद्र में जाती हैं। केंद्र में पहुँचने के लिए सही अंक चाहिए।','अगर आप विरोधी की गोटी पर पहुँचते हैं तो वह घर लौट जाती है, सुरक्षित खाने (तारा या शुरुआती खाना) को छोड़कर।','6, गोटी काटना या गोटी का केंद्र पहुँचना एक और बारी देता है। लगातार तीन 6 पर बारी चली जाती है।','जो सबसे पहले अपनी सारी गोटियाँ केंद्र में पहुँचाए वह जीतता है। हर खिलाड़ी एक देश के झंडे से खेलता है।'],
   ad:'विज्ञापन देखें, अंक पाएँ', adNotReady:'विज्ञापन अभी उपलब्ध नहीं है - बाद में कोशिश करें', adDone:'+25 बोनस अंक!',
-  share:'शेयर करें और दोस्तों को बुलाएँ', shareText:pts => pts ? `मैं Flag Wars खेल रहा हूँ, 3 देशों के खिलाफ लूडो, और मेरे ${pts} अंक हैं। मेरा स्कोर हराकर दिखाओ:` : `मैं Flag Wars खेल रहा हूँ, 3 देशों के खिलाफ लूडो। क्या मुझे हरा सकते हो?`, footer:'प्यार से बनाया - Flag Wars',
+  share:'शेयर करें और दोस्तों को बुलाएँ', shareText:`Flag Wars - अपने देश के झंडे के साथ लूडो। क्या आप 3 देशों को हरा सकते हैं? यहाँ खेलें:`, shareBonus:`शेयर करने पर +30 बोनस अंक!`, inviteCopied:`न्योता कॉपी हो गया - किसी चैट में पेस्ट करें`, footer:'प्यार से बनाया - Flag Wars',
   donateBtn:'दान करें', donateTitle:'गेम को सपोर्ट करें', donateNote:'दान पूरी तरह वैकल्पिक है। इसका आपके अंकों या विज्ञापनों से कोई संबंध नहीं है, और बदले में कुछ नहीं मिलता।',
   walletLabel:'TON वॉलेट', openWallet:'वॉलेट में खोलें', copyAddr:'पता कॉपी करें', close:'बंद करें', addrCopied:'पता कॉपी हो गया' },
 id:{ dir:'ltr', name:'Indonesia', title:'Perang Bendera', play:'Main', level:'Level', levels:'Level', yourCountry:'Negaramu', change:'Ganti',
@@ -492,7 +498,7 @@ id:{ dir:'ltr', name:'Indonesia', title:'Perang Bendera', play:'Main', level:'Le
   howTitle:'Cara bermain',
   how:['Lempar dadu. Kamu butuh angka 6 untuk mengeluarkan bidak dari kandang.','Bidak berjalan searah jarum jam, lalu masuk jalur warnanya ke tengah. Butuh angka pas untuk masuk.','Jika mendarat di bidak lawan, bidak itu kembali ke kandang, kecuali di kotak aman (bintang atau kotak awal).','Angka 6, menangkap bidak, atau bidak sampai tengah memberi giliran tambahan. Tiga angka 6 berturut-turut hangus.','Siapa pertama membawa semua bidak ke tengah menang. Setiap pemain membawa bendera negara.'],
   ad:'Tonton iklan, dapat poin', adNotReady:'Iklan belum tersedia - coba lagi nanti', adDone:'+25 poin bonus!',
-  share:'Bagikan dan undang teman', shareText:pts => pts ? `Aku main Flag Wars, ludo lawan 3 negara, dan sudah ${pts} poin. Kalahkan skorku:` : `Aku main Flag Wars, ludo lawan 3 negara. Berani lawan aku?`, footer:'Dibuat dengan cinta - Flag Wars',
+  share:'Bagikan dan undang teman', shareText:`Flag Wars - ludo dengan bendera negaramu. Berani kalahkan 3 negara? Main di sini:`, shareBonus:`+30 poin bonus karena berbagi!`, inviteCopied:`Undangan disalin - tempel di obrolan`, footer:'Dibuat dengan cinta - Flag Wars',
   donateBtn:'Donasi', donateTitle:'Dukung gamenya', donateNote:'Donasi sepenuhnya opsional. Tidak ada hubungannya dengan poin atau iklan, dan tidak ada imbalan apa pun.',
   walletLabel:'Wallet TON', openWallet:'Buka di wallet', copyAddr:'Salin alamat', close:'Tutup', addrCopied:'Alamat disalin' },
 ur:{ dir:'rtl', name:'اردو', title:'فلیگ وارز', play:'کھیلیں', level:'لیول', levels:'لیولز', yourCountry:'آپ کا ملک', change:'تبدیل',
@@ -509,7 +515,7 @@ ur:{ dir:'rtl', name:'اردو', title:'فلیگ وارز', play:'کھیلیں',
   howTitle:'کیسے کھیلیں',
   how:['ڈائس پھینکیں۔ گوٹی کو گھر سے نکالنے کے لیے 6 چاہیے۔','گوٹیاں بورڈ پر گھڑی کی سمت میں چلتی ہیں، پھر اپنی رنگین لین سے مرکز میں جاتی ہیں۔ مرکز میں پہنچنے کے لیے درست عدد چاہیے۔','اگر آپ مخالف کی گوٹی پر پہنچیں تو وہ گھر لوٹ جاتی ہے، سوائے محفوظ خانوں (ستارہ یا ابتدائی خانہ) کے۔','6، گوٹی پیٹنا یا گوٹی کا مرکز پہنچنا ایک اور باری دیتا ہے۔ لگاتار تین 6 پر باری ختم ہو جاتی ہے۔','جو سب سے پہلے اپنی تمام گوٹیاں مرکز پہنچائے وہ جیتتا ہے۔ ہر کھلاڑی ایک ملک کے جھنڈے سے کھیلتا ہے۔'],
   ad:'اشتہار دیکھیں، پوائنٹس پائیں', adNotReady:'اشتہار ابھی دستیاب نہیں - بعد میں کوشش کریں', adDone:'+25 بونس پوائنٹس!',
-  share:'شیئر کریں اور دوستوں کو بلائیں', shareText:pts => pts ? `میں Flag Wars کھیل رہا ہوں، 3 ممالک کے خلاف لوڈو، اور میرے ${pts} پوائنٹس ہیں۔ میرا اسکور توڑ کر دکھاؤ:` : `میں Flag Wars کھیل رہا ہوں، 3 ممالک کے خلاف لوڈو۔ کیا مجھے ہرا سکتے ہو؟`, footer:'محبت سے بنایا - Flag Wars',
+  share:'شیئر کریں اور دوستوں کو بلائیں', shareText:`Flag Wars - اپنے ملک کے جھنڈے کے ساتھ لوڈو۔ کیا آپ 3 ممالک کو ہرا سکتے ہیں؟ یہاں کھیلیں:`, shareBonus:`شیئر کرنے پر +30 بونس پوائنٹس!`, inviteCopied:`دعوت کاپی ہو گئی - کسی چیٹ میں پیسٹ کریں`, footer:'محبت سے بنایا - Flag Wars',
   donateBtn:'عطیہ', donateTitle:'گیم کی مدد کریں', donateNote:'عطیہ مکمل طور پر اختیاری ہے۔ اس کا آپ کے پوائنٹس یا اشتہارات سے کوئی تعلق نہیں، اور بدلے میں کچھ نہیں ملتا۔',
   walletLabel:'TON والیٹ', openWallet:'والیٹ میں کھولیں', copyAddr:'ایڈریس کاپی کریں', close:'بند کریں', addrCopied:'ایڈریس کاپی ہو گیا' },
 es:{ dir:'ltr', name:'Español', title:'Guerra de Banderas', play:'Jugar', level:'Nivel', levels:'Niveles', yourCountry:'Tu país', change:'Cambiar',
@@ -526,7 +532,7 @@ es:{ dir:'ltr', name:'Español', title:'Guerra de Banderas', play:'Jugar', level
   howTitle:'Cómo jugar',
   how:['Tira el dado. Necesitas un 6 para sacar una ficha de la base.','Las fichas giran en sentido horario y suben por su carril de color hasta el centro. Para entrar necesitas el número exacto.','Si caes sobre un rival, vuelve a su base, salvo en casillas seguras (estrella o salida).','Un 6, una captura o una ficha en el centro dan otro turno. Tres 6 seguidos pierden el turno.','Gana quien lleve primero todas sus fichas al centro. Cada jugador juega con una bandera.'],
   ad:'Mira un anuncio y gana puntos', adNotReady:'Anuncio no disponible ahora - prueba más tarde', adDone:'¡+25 puntos extra!',
-  share:'Comparte e invita a tus amigos', shareText:pts => pts ? `Estoy jugando Flag Wars, ludo contra 3 países, y llevo ${pts} puntos. Supera mi puntuación:` : `Estoy jugando Flag Wars, ludo contra 3 países. ¿Puedes ganarme?`, footer:'Hecho con cariño - Flag Wars',
+  share:'Comparte e invita a tus amigos', shareText:`Flag Wars - ludo con la bandera de tu país. ¿Puedes ganar a 3 países? Juega aquí:`, shareBonus:`¡+30 puntos extra por compartir!`, inviteCopied:`Invitación copiada - pégala en un chat`, footer:'Hecho con cariño - Flag Wars',
   donateBtn:'Donar', donateTitle:'Apoyar el juego', donateNote:'Donar es totalmente opcional. No tiene relación con tus puntos ni con los anuncios, y no se recibe nada a cambio.',
   walletLabel:'Cartera TON', openWallet:'Abrir en la cartera', copyAddr:'Copiar dirección', close:'Cerrar', addrCopied:'Dirección copiada' }
 };
@@ -975,7 +981,7 @@ let resNoteFn = () => '';
 function finish(g, winner){
   g.over = true; g.movable = []; renderCards();
   const won = winner === 3;
-  S.games++;
+  S.games++; setInterCount(interCount() + 1);
   let stars = 0, pts = 0;
   if (won){
     stars = g.lost === 0 ? 3 : g.lost <= 2 ? 2 : 1;
@@ -1033,7 +1039,7 @@ $('levels').addEventListener('click', e => {
   if (n > S.unlocked){ toast(T().locked); return; }
   S.sel = n; save(); renderMenu();
 });
-$('playBtn').addEventListener('click', () => startLevel(S.sel));
+$('playBtn').addEventListener('click', () => startAfterBreak(S.sel));
 $('changeBtn').addEventListener('click', () => { $('searchBox').value = ''; renderPicker(''); show('picker'); });
 $('pickBack').addEventListener('click', () => show('menu'));
 $('soundBtn').addEventListener('click', () => { S.sound = !S.sound; save(); renderMenu(); if (S.sound) sfx.hop(); });
@@ -1066,8 +1072,8 @@ $('howClose').addEventListener('click', () => closeModal('howModal'));
 $('gBack').addEventListener('click', () => { if (G && !G.over) openModal('leaveModal'); else leaveGame(); });
 $('leaveStay').addEventListener('click', () => closeModal('leaveModal'));
 $('leaveYes').addEventListener('click', leaveGame);
-$('resNext').addEventListener('click', () => startLevel(Math.min(G.level + 1, LEVELS.length)));
-$('resAgain').addEventListener('click', () => startLevel(G.level));
+$('resNext').addEventListener('click', () => startAfterBreak(Math.min(G.level + 1, LEVELS.length)));
+$('resAgain').addEventListener('click', () => startAfterBreak(G.level));
 $('resMenu').addEventListener('click', leaveGame);
 ['howModal','leaveModal','donateModal'].forEach(id => $(id).addEventListener('click', e => { if (e.target === $(id)) closeModal(id); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') ['donateModal','howModal','leaveModal'].forEach(closeModal); });
@@ -1132,21 +1138,68 @@ async function watchAd(){
   if (completed){ S.points += AD_REWARD; save(); renderMenu(); toast(t.adDone); }
   else if (!closedByUser){ toast(t.adNotReady); }
 }
+/* ---- Interstitial between games: only at the start of the NEXT game, never at app open, never mid-game ---- */
+const INTER_KEY = 'flagwars_inter_count';
+const interCount = () => { try { return parseInt(localStorage.getItem(INTER_KEY) || '0', 10) || 0; } catch (e) { return 0; } };
+const setInterCount = n => { try { localStorage.setItem(INTER_KEY, String(n)); } catch (e) {} };
+let cleanInter = null;
+async function showCleanInterstitial(){
+  await loadScript(CLEANADS.src, () => window.CleanAds && typeof window.CleanAds.init === 'function');
+  if (!cleanInter) cleanInter = window.CleanAds.init({ placementId:INTERSTITIAL.cleanAdsPlacementId, userId:deviceId(), test:false });
+  await cleanInter.show();
+}
+async function maybeInterstitial(){
+  if (interCount() < interstitialEvery()) return;           /* not due yet */
+  setInterCount(0);                                         /* attempt counts either way: at most one try per cycle */
+  if (adBusy) return;
+  adBusy = true;
+  try {
+    const run = (async () => {
+      if (INTERSTITIAL.cleanAdsPlacementId){
+        try { await showCleanInterstitial(); return; }
+        catch (e) { const r = adReason(e); if (r === 'closed_early' || r === 'already_showing') return; }
+      }
+      if (INTERSTITIAL.gigaPubOk){ try { await showGigaPub(); } catch (e) {} }
+    })();
+    await Promise.race([run, new Promise(r => setTimeout(r, INTERSTITIAL.safetyMs))]);   /* the player is never stuck */
+  } catch (e) {}
+  finally { adBusy = false; }
+}
+let starting = false;
+async function startAfterBreak(level){
+  if (starting) return;
+  starting = true;
+  try { await maybeInterstitial(); } catch (e) {}
+  starting = false;
+  startLevel(level);
+}
 $('adBtn').addEventListener('click', watchAd);
 $('resAd').addEventListener('click', watchAd);
 
-/* ---------------------------- Share ---------------------------- */
-$('shareBtn').addEventListener('click', () => {
-  const text = T().shareText(S.points);
-  const viaTelegram = () => {
-    const u = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent(text);
-    try { if (tg && tg.initData && typeof tg.openTelegramLink === 'function'){ tg.openTelegramLink(u); return; } } catch (e) {}
-    let w = null; try { w = window.open(u, '_blank'); } catch (e) {}
-    if (!w) copyText(BOT_LINK).then(ok => toast(ok ? BOT_LINK : BOT_LINK));
-  };
-  if (navigator.share){ navigator.share({ title:'Flag Wars', text:text, url:BOT_LINK }).catch(err => { if (!err || err.name !== 'AbortError') viaTelegram(); }); return; }
-  viaTelegram();
-});
+/* ---------------------------- Share (invite + once-a-day bonus) ---------------------------- */
+const SHARE_BONUS = 30, SHARE_KEY = 'flagwars_share_day';
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function grantShareBonus(){
+  try {
+    if (localStorage.getItem(SHARE_KEY) === dayKey()) return;      /* already paid today */
+    localStorage.setItem(SHARE_KEY, dayKey());                     /* mark first, so a double tap cannot pay twice */
+  } catch (e) { return; }                                          /* no storage = no bonus, nothing to farm */
+  S.points += SHARE_BONUS; save(); renderMenu(); toast(T().shareBonus);
+}
+async function shareInvite(){
+  const text = T().shareText, tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_LINK) + '&text=' + encodeURIComponent(text);
+  try { if (tg && tg.initData && typeof tg.openTelegramLink === 'function'){ tg.openTelegramLink(tgUrl); grantShareBonus(); return; } } catch (e) {}
+  if (navigator.share){
+    try { await navigator.share({ title:'Flag Wars', text:text, url:BOT_LINK }); grantShareBonus(); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }        /* cancelled: no bonus */
+  }
+  let w = null; try { w = window.open(tgUrl, '_blank'); } catch (e) {}
+  if (w){ grantShareBonus(); return; }
+  const ok = await copyText(text + ' ' + BOT_LINK);               /* last resort: copy, no bonus */
+  toast(ok ? T().inviteCopied : BOT_LINK);
+}
+$('shareBtn').addEventListener('click', shareInvite);
+$('resShare').addEventListener('click', shareInvite);
 
 /* ---------------------------- Donate (voluntary, no rewards, no effect on the game) ---------------------------- */
 async function copyText(v){
@@ -1180,7 +1233,7 @@ function applyLang(){
   $('tPick').textContent = t.pick; $('searchBox').placeholder = t.search; $('noCountry').textContent = t.noCountry;
   $('howTitle').textContent = t.howTitle; $('howClose').textContent = t.close;
   $('leaveTitle').textContent = t.leave; $('leaveNote').textContent = t.leaveNote; $('leaveStay').textContent = t.stay; $('leaveYes').textContent = t.leaveYes;
-  $('resNext').textContent = t.nextLevel; $('resAgain').textContent = t.playAgain; $('resMenu').textContent = t.menu; setBtn($('resAd'), 'ad', t.ad);
+  $('resNext').textContent = t.nextLevel; $('resAgain').textContent = t.playAgain; $('resMenu').textContent = t.menu; setBtn($('resAd'), 'ad', t.ad); setBtn($('resShare'), 'share', t.share);
   $('donateTitle').textContent = t.donateTitle; $('donateNote').textContent = t.donateNote; $('walletLabel').textContent = t.walletLabel;
   $('openWallet').textContent = t.openWallet; $('copyAddr').textContent = t.copyAddr; $('closeDonate').textContent = t.close;
   paintStatus(); $('resNote').dir = t.dir; $('resNote').textContent = resNoteFn(); $('resPts').textContent = resPtsFn();
