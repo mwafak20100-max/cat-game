@@ -192,6 +192,9 @@ button{font-family:inherit;color:inherit}
     <div class="btnRow">
       <button class="btn btnGhost" id="howBtn"></button>
     </div>
+    <div class="btnRow">
+      <button class="btn btnGhost" id="otherGameBtn"></button>
+    </div>
 
     <div class="foot">
       <button id="donateBtn" class="donateLink"></button>
@@ -276,6 +279,7 @@ button{font-family:inherit;color:inherit}
 /* =====================================================================
    Flag Wars - Ludo vs AI. One file, no build step, no external assets.
    ===================================================================== */
+const OTHER_GAME_URL = 'https://t.me/PrismPopGameBot';
 const BOT_LINK = 'https://t.me/FlagWarsGameBot/play';
 const DONATE_ADDR = 'UQC3CMfrPiJYSJ0b5MLh3kwFFuMie2OxzDc0w0IGh77nSUhP';
 const TONKEEPER_URL = 'https://app.tonkeeper.com/transfer/' + DONATE_ADDR;
@@ -448,7 +452,7 @@ en:{ dir:'ltr', name:'English', title:'Flag Wars', play:'Play', level:'Level', l
   how:['Roll the dice. You need a 6 to bring a token out of base.','Tokens run clockwise around the board, then up their colored lane to the center. You need an exact roll to finish.','Landing on an opponent sends it back to base, unless it is on a safe square (star or start square).','A 6, a capture or a token reaching the center gives another turn. Three 6s in a row lose the turn.','First to bring all tokens to the center wins. Every player plays for a country flag.'],
   ad:'Watch ad, earn points', adNotReady:'Ad not available right now - try again soon', adDone:'+25 bonus points!',
   share:'Share & invite friends', shareText:`Flag Wars - ludo where you play for your country's flag. Can you beat 3 countries? Play here:`, shareBonus:`+30 bonus points for sharing!`, inviteCopied:`Invite copied - paste it in a chat`, footer:'Made with love - Flag Wars',
-  donateBtn:'Donate', donateTitle:'Support the game', donateNote:'Donating is completely optional. It is not connected to your points or to the ads, and nothing is given in return.',
+  otherGame:'Play Prism Pop', donateBtn:'Donate', donateTitle:'Support the game', donateNote:'Donating is completely optional. It is not connected to your points or to the ads, and nothing is given in return.',
   walletLabel:'TON wallet', openWallet:'Open in wallet', copyAddr:'Copy address', close:'Close', addrCopied:'Address copied' },
 ar:{ dir:'rtl', name:'العربية', title:'حرب الأعلام', play:'العب', level:'المستوى', levels:'المستويات', yourCountry:'دولتك', change:'غيّر',
   pick:'اختر دولتك', search:'ابحث عن دولة...', noCountry:'مفيش دولة بالاسم ده',
@@ -465,7 +469,7 @@ ar:{ dir:'rtl', name:'العربية', title:'حرب الأعلام', play:'ال
   how:['ارمِ النرد. تحتاج 6 عشان تطلع حجر من البيت.','الحجر بيلف اللوحة مع عقارب الساعة ويدخل الممر الملون ثم الوسط. لازم رقم مضبوط عشان تدخل.','لو وقفت على حجر خصم يتطرد ويرجع بيته، إلا لو كان على مربع آمن (نجمة أو مربع البداية).','6 أو طرد حجر أو وصول حجر للوسط = دور إضافي. 3 ستات ورا بعض تضيّع الدور.','أول واحد يوصّل كل أحجاره للوسط يفوز. كل لاعب بيلعب بعلم دولة.'],
   ad:'شوف إعلان واكسب نقاط', adNotReady:'الإعلان مش متاح دلوقتي - جرب كمان شوية', adDone:'+25 نقطة مكافأة!',
   share:'شارك وادعُ صحابك', shareText:`حرب الأعلام - لودو بعلم بلدك. تقدر تغلب 3 دول؟ العب هنا:`, shareBonus:`+30 نقطة مكافأة على المشاركة!`, inviteCopied:`تم نسخ الدعوة - الصقها في أي محادثة`, footer:'صنع بحب - Flag Wars',
-  donateBtn:'تبرع', donateTitle:'دعم اللعبة', donateNote:'التبرع اختياري تمامًا، ومش مرتبط بنقاطك ولا بالإعلانات. مفيش أي حاجة بترجعلك في المقابل.',
+  otherGame:'العب Prism Pop', donateBtn:'تبرع', donateTitle:'دعم اللعبة', donateNote:'التبرع اختياري تمامًا، ومش مرتبط بنقاطك ولا بالإعلانات. مفيش أي حاجة بترجعلك في المقابل.',
   walletLabel:'محفظة TON', openWallet:'افتح المحفظة', copyAddr:'انسخ العنوان', close:'إغلاق', addrCopied:'تم نسخ العنوان' },
 hi:{ dir:'ltr', name:'हिन्दी', title:'फ्लैग वॉर्स', play:'खेलें', level:'लेवल', levels:'लेवल', yourCountry:'आपका देश', change:'बदलें',
   pick:'अपना देश चुनें', search:'देश खोजें...', noCountry:'कोई देश नहीं मिला',
@@ -482,7 +486,7 @@ hi:{ dir:'ltr', name:'हिन्दी', title:'फ्लैग वॉर्�
   how:['पासा फेंकें। गोटी को घर से निकालने के लिए 6 चाहिए।','गोटियाँ बोर्ड पर घड़ी की दिशा में चलती हैं, फिर अपनी रंगीन लेन से केंद्र में जाती हैं। केंद्र में पहुँचने के लिए सही अंक चाहिए।','अगर आप विरोधी की गोटी पर पहुँचते हैं तो वह घर लौट जाती है, सुरक्षित खाने (तारा या शुरुआती खाना) को छोड़कर।','6, गोटी काटना या गोटी का केंद्र पहुँचना एक और बारी देता है। लगातार तीन 6 पर बारी चली जाती है।','जो सबसे पहले अपनी सारी गोटियाँ केंद्र में पहुँचाए वह जीतता है। हर खिलाड़ी एक देश के झंडे से खेलता है।'],
   ad:'विज्ञापन देखें, अंक पाएँ', adNotReady:'विज्ञापन अभी उपलब्ध नहीं है - बाद में कोशिश करें', adDone:'+25 बोनस अंक!',
   share:'शेयर करें और दोस्तों को बुलाएँ', shareText:`Flag Wars - अपने देश के झंडे के साथ लूडो। क्या आप 3 देशों को हरा सकते हैं? यहाँ खेलें:`, shareBonus:`शेयर करने पर +30 बोनस अंक!`, inviteCopied:`न्योता कॉपी हो गया - किसी चैट में पेस्ट करें`, footer:'प्यार से बनाया - Flag Wars',
-  donateBtn:'दान करें', donateTitle:'गेम को सपोर्ट करें', donateNote:'दान पूरी तरह वैकल्पिक है। इसका आपके अंकों या विज्ञापनों से कोई संबंध नहीं है, और बदले में कुछ नहीं मिलता।',
+  otherGame:'Prism Pop खेलें', donateBtn:'दान करें', donateTitle:'गेम को सपोर्ट करें', donateNote:'दान पूरी तरह वैकल्पिक है। इसका आपके अंकों या विज्ञापनों से कोई संबंध नहीं है, और बदले में कुछ नहीं मिलता।',
   walletLabel:'TON वॉलेट', openWallet:'वॉलेट में खोलें', copyAddr:'पता कॉपी करें', close:'बंद करें', addrCopied:'पता कॉपी हो गया' },
 id:{ dir:'ltr', name:'Indonesia', title:'Perang Bendera', play:'Main', level:'Level', levels:'Level', yourCountry:'Negaramu', change:'Ganti',
   pick:'Pilih negaramu', search:'Cari negara...', noCountry:'Negara tidak ditemukan',
@@ -499,7 +503,7 @@ id:{ dir:'ltr', name:'Indonesia', title:'Perang Bendera', play:'Main', level:'Le
   how:['Lempar dadu. Kamu butuh angka 6 untuk mengeluarkan bidak dari kandang.','Bidak berjalan searah jarum jam, lalu masuk jalur warnanya ke tengah. Butuh angka pas untuk masuk.','Jika mendarat di bidak lawan, bidak itu kembali ke kandang, kecuali di kotak aman (bintang atau kotak awal).','Angka 6, menangkap bidak, atau bidak sampai tengah memberi giliran tambahan. Tiga angka 6 berturut-turut hangus.','Siapa pertama membawa semua bidak ke tengah menang. Setiap pemain membawa bendera negara.'],
   ad:'Tonton iklan, dapat poin', adNotReady:'Iklan belum tersedia - coba lagi nanti', adDone:'+25 poin bonus!',
   share:'Bagikan dan undang teman', shareText:`Flag Wars - ludo dengan bendera negaramu. Berani kalahkan 3 negara? Main di sini:`, shareBonus:`+30 poin bonus karena berbagi!`, inviteCopied:`Undangan disalin - tempel di obrolan`, footer:'Dibuat dengan cinta - Flag Wars',
-  donateBtn:'Donasi', donateTitle:'Dukung gamenya', donateNote:'Donasi sepenuhnya opsional. Tidak ada hubungannya dengan poin atau iklan, dan tidak ada imbalan apa pun.',
+  otherGame:'Main Prism Pop', donateBtn:'Donasi', donateTitle:'Dukung gamenya', donateNote:'Donasi sepenuhnya opsional. Tidak ada hubungannya dengan poin atau iklan, dan tidak ada imbalan apa pun.',
   walletLabel:'Wallet TON', openWallet:'Buka di wallet', copyAddr:'Salin alamat', close:'Tutup', addrCopied:'Alamat disalin' },
 ur:{ dir:'rtl', name:'اردو', title:'فلیگ وارز', play:'کھیلیں', level:'لیول', levels:'لیولز', yourCountry:'آپ کا ملک', change:'تبدیل',
   pick:'اپنا ملک منتخب کریں', search:'ملک تلاش کریں...', noCountry:'کوئی ملک نہیں ملا',
@@ -516,7 +520,7 @@ ur:{ dir:'rtl', name:'اردو', title:'فلیگ وارز', play:'کھیلیں',
   how:['ڈائس پھینکیں۔ گوٹی کو گھر سے نکالنے کے لیے 6 چاہیے۔','گوٹیاں بورڈ پر گھڑی کی سمت میں چلتی ہیں، پھر اپنی رنگین لین سے مرکز میں جاتی ہیں۔ مرکز میں پہنچنے کے لیے درست عدد چاہیے۔','اگر آپ مخالف کی گوٹی پر پہنچیں تو وہ گھر لوٹ جاتی ہے، سوائے محفوظ خانوں (ستارہ یا ابتدائی خانہ) کے۔','6، گوٹی پیٹنا یا گوٹی کا مرکز پہنچنا ایک اور باری دیتا ہے۔ لگاتار تین 6 پر باری ختم ہو جاتی ہے۔','جو سب سے پہلے اپنی تمام گوٹیاں مرکز پہنچائے وہ جیتتا ہے۔ ہر کھلاڑی ایک ملک کے جھنڈے سے کھیلتا ہے۔'],
   ad:'اشتہار دیکھیں، پوائنٹس پائیں', adNotReady:'اشتہار ابھی دستیاب نہیں - بعد میں کوشش کریں', adDone:'+25 بونس پوائنٹس!',
   share:'شیئر کریں اور دوستوں کو بلائیں', shareText:`Flag Wars - اپنے ملک کے جھنڈے کے ساتھ لوڈو۔ کیا آپ 3 ممالک کو ہرا سکتے ہیں؟ یہاں کھیلیں:`, shareBonus:`شیئر کرنے پر +30 بونس پوائنٹس!`, inviteCopied:`دعوت کاپی ہو گئی - کسی چیٹ میں پیسٹ کریں`, footer:'محبت سے بنایا - Flag Wars',
-  donateBtn:'عطیہ', donateTitle:'گیم کی مدد کریں', donateNote:'عطیہ مکمل طور پر اختیاری ہے۔ اس کا آپ کے پوائنٹس یا اشتہارات سے کوئی تعلق نہیں، اور بدلے میں کچھ نہیں ملتا۔',
+  otherGame:'Prism Pop کھیلیں', donateBtn:'عطیہ', donateTitle:'گیم کی مدد کریں', donateNote:'عطیہ مکمل طور پر اختیاری ہے۔ اس کا آپ کے پوائنٹس یا اشتہارات سے کوئی تعلق نہیں، اور بدلے میں کچھ نہیں ملتا۔',
   walletLabel:'TON والیٹ', openWallet:'والیٹ میں کھولیں', copyAddr:'ایڈریس کاپی کریں', close:'بند کریں', addrCopied:'ایڈریس کاپی ہو گیا' },
 es:{ dir:'ltr', name:'Español', title:'Guerra de Banderas', play:'Jugar', level:'Nivel', levels:'Niveles', yourCountry:'Tu país', change:'Cambiar',
   pick:'Elige tu país', search:'Busca un país...', noCountry:'Ningún país coincide',
@@ -533,7 +537,7 @@ es:{ dir:'ltr', name:'Español', title:'Guerra de Banderas', play:'Jugar', level
   how:['Tira el dado. Necesitas un 6 para sacar una ficha de la base.','Las fichas giran en sentido horario y suben por su carril de color hasta el centro. Para entrar necesitas el número exacto.','Si caes sobre un rival, vuelve a su base, salvo en casillas seguras (estrella o salida).','Un 6, una captura o una ficha en el centro dan otro turno. Tres 6 seguidos pierden el turno.','Gana quien lleve primero todas sus fichas al centro. Cada jugador juega con una bandera.'],
   ad:'Mira un anuncio y gana puntos', adNotReady:'Anuncio no disponible ahora - prueba más tarde', adDone:'¡+25 puntos extra!',
   share:'Comparte e invita a tus amigos', shareText:`Flag Wars - ludo con la bandera de tu país. ¿Puedes ganar a 3 países? Juega aquí:`, shareBonus:`¡+30 puntos extra por compartir!`, inviteCopied:`Invitación copiada - pégala en un chat`, footer:'Hecho con cariño - Flag Wars',
-  donateBtn:'Donar', donateTitle:'Apoyar el juego', donateNote:'Donar es totalmente opcional. No tiene relación con tus puntos ni con los anuncios, y no se recibe nada a cambio.',
+  otherGame:'Jugar Prism Pop', donateBtn:'Donar', donateTitle:'Apoyar el juego', donateNote:'Donar es totalmente opcional. No tiene relación con tus puntos ni con los anuncios, y no se recibe nada a cambio.',
   walletLabel:'Cartera TON', openWallet:'Abrir en la cartera', copyAddr:'Copiar dirección', close:'Cerrar', addrCopied:'Dirección copiada' }
 };
 const LANG_ORDER = ['en','ar','hi','id','ur','es'];
@@ -1210,6 +1214,7 @@ async function copyText(v){
     const ok = document.execCommand('copy'); ta.remove(); return ok;
   } catch (e) { return false; }
 }
+$('otherGameBtn').addEventListener('click', () => { try { if (tg && typeof tg.openTelegramLink === 'function'){ tg.openTelegramLink(OTHER_GAME_URL); return; } } catch (e) {} window.open(OTHER_GAME_URL, '_blank'); });
 $('donateBtn').addEventListener('click', () => { $('donateAddr').textContent = DONATE_ADDR; openModal('donateModal'); });
 $('closeDonate').addEventListener('click', () => closeModal('donateModal'));
 $('openWallet').addEventListener('click', () => {
@@ -1229,7 +1234,7 @@ function applyLang(){
   $('tWins').textContent = t.wins; $('tGames').textContent = t.games; $('tPts').textContent = t.points;
   setBtn($('adBtn'), 'ad', t.ad); setBtn($('shareBtn'), 'share', t.share); setBtn($('howBtn'), 'help', t.howTitle);
   $('tFooter').textContent = t.footer;
-  setBtn($('donateBtn'), 'heart', t.donateBtn);
+  setBtn($('donateBtn'), 'heart', t.donateBtn); setBtn($('otherGameBtn'), 'play', t.otherGame);
   $('tPick').textContent = t.pick; $('searchBox').placeholder = t.search; $('noCountry').textContent = t.noCountry;
   $('howTitle').textContent = t.howTitle; $('howClose').textContent = t.close;
   $('leaveTitle').textContent = t.leave; $('leaveNote').textContent = t.leaveNote; $('leaveStay').textContent = t.stay; $('leaveYes').textContent = t.leaveYes;
