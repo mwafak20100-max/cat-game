@@ -287,6 +287,7 @@ const TONKEEPER_URL = 'https://app.tonkeeper.com/transfer/' + DONATE_ADDR;
    Order: CleanAds first, GigaPub if CleanAds fails or has no fill. Points are granted only for a completed view. */
 const CLEANADS = { src:'https://api.cleanads.ai/sdk/v1.js', placementId:'pl_9Bge43NNfD8o', appId:'3fc21d3d-9e47-45d0-a0a8-36d1a14e9655' };
 const GIGAPUB_SRC = 'https://ad.gigapub.tech/script?id=9499';
+const ADSGRAM = { src:'https://sad.adsgram.ai/js/sad.min.js', blockId:'63571' };
 /* Interstitial (between games). CleanAds formats are per placement, so this needs its own placement
    created with the "Interstitial" format. Leave empty to keep interstitials off. GigaPub's docs only describe
    rewarded video for showGiga(), so it is not used for interstitials unless that is confirmed. */
@@ -1121,6 +1122,12 @@ async function showGigaPub(){
   await loadScript(GIGAPUB_SRC, () => typeof window.showGiga === 'function');
   await window.showGiga();                   /* resolves when the ad was completed */
 }
+let adsgramCtl = null;
+async function showAdsgram(){
+  await loadScript(ADSGRAM.src, () => window.Adsgram && typeof window.Adsgram.init === 'function');
+  if (!adsgramCtl) adsgramCtl = window.Adsgram.init({ blockId:ADSGRAM.blockId });
+  await adsgramCtl.show();                   /* resolves only when the ad was watched to the end */
+}
 
 let adBusy = false;
 async function watchAd(){
@@ -1137,6 +1144,9 @@ async function watchAd(){
     }
     if (!completed && !closedByUser){
       try { await showGigaPub(); completed = true; } catch (e) {}
+    }
+    if (!completed && !closedByUser){
+      try { await showAdsgram(); completed = true; } catch (e) {}   /* third network in the chain */
     }
   } finally { adBusy = false; }
   if (completed){ S.points += AD_REWARD; save(); renderMenu(); toast(t.adDone); }
